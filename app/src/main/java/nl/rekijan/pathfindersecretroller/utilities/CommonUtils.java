@@ -3,7 +3,6 @@ package nl.rekijan.pathfindersecretroller.utilities;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
-import android.content.DialogInterface;
 import android.content.Intent;
 import android.net.Uri;
 import android.text.TextUtils;
@@ -20,16 +19,26 @@ import nl.rekijan.pathfindersecretroller.models.PlayerModel;
 import nl.rekijan.pathfindersecretroller.models.SkillModel;
 
 /**
- * Class to handle common tasks
+ * Utility class to handle common tasks across the application.
  *
  * @author Erik-Jan Krielen ej.krielen@gmail.com
  * @since 5-3-2019
  */
 public class CommonUtils {
-
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Members
+    ////////////////////////////////////////////////////////////////////////////////////////////////
     private static CommonUtils sInstance = null;
-    private Random rng;
+    private Random mRng;
 
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Methods
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /**
+     * Gets the singleton instance of CommonUtils.
+     *
+     * @return The singleton instance.
+     */
     public static synchronized CommonUtils getInstance() {
         if (sInstance == null) {
             sInstance = new CommonUtils();
@@ -38,61 +47,54 @@ public class CommonUtils {
     }
 
     /**
-     * Show dialog explaining more info is available on the website
+     * Displays a dialog with information about the app and a link to the website.
+     *
+     * @param activity The hosting activity.
      */
     public void aboutInfo(final Activity activity) {
         AlertDialog.Builder builder = new AlertDialog.Builder(activity, R.style.AlertDialogStyle);
         builder.setMessage(activity.getString(R.string.dialog_about_info))
                 .setTitle(activity.getString(R.string.dialog_about_info_title));
-        builder.setPositiveButton(activity.getString(R.string.dialog_about_ok), new DialogInterface.OnClickListener() {
-            public void onClick(DialogInterface dialog, int id) {
-                Intent siteIntent =
-                        new Intent("android.intent.action.VIEW",
-                                Uri.parse("http://www.rekijan.nl/"));
-                activity.startActivity(siteIntent);
-            }
+        builder.setPositiveButton(activity.getString(R.string.dialog_about_ok), (dialog, id) -> {
+            Intent siteIntent = new Intent(Intent.ACTION_VIEW, Uri.parse("http://www.rekijan.nl/"));
+            activity.startActivity(siteIntent);
         });
-        builder.setNegativeButton(activity.getString(R.string.dialog_cancel), new DialogInterface.OnClickListener() {
-            @Override
-            public void onClick(DialogInterface dialogInterface, int i) {
-            }
-        });
-
-        AlertDialog dialog = builder.create();
-        dialog.show();
-    }
-
-    public void privacyPolicyInfo(final Activity activity) {
-        AlertDialog.Builder builder = new AlertDialog.Builder(activity, R.style.AlertDialogStyle);
-        builder.setMessage(activity.getString(R.string.dialog_privacy_info))
-                .setTitle(activity.getString(R.string.dialog_privacy_info_title));
-        builder.setPositiveButton(activity.getString(R.string.dialog_about_ok), new DialogInterface.OnClickListener() {
-            public void onClick(DialogInterface dialog, int id) {
-                Intent siteIntent =
-                        new Intent("android.intent.action.VIEW",
-                                Uri.parse("https://rekijan.nl/privacypolicy.php"));
-                activity.startActivity(siteIntent);
-            }
-        });
-        builder.setNegativeButton(activity.getString(R.string.dialog_cancel), new DialogInterface.OnClickListener() {
-            @Override
-            public void onClick(DialogInterface dialogInterface, int i) {
-            }
-        });
+        builder.setNegativeButton(activity.getString(R.string.dialog_cancel), null);
 
         AlertDialog dialog = builder.create();
         dialog.show();
     }
 
     /**
-     * Method to check if newName String isn't already being used by one of the {@link PlayerModel}
+     * Displays a dialog with information about the privacy policy.
      *
-     * @param newName String to compare to existing names
-     * @param players ArrayList of existing players
-     * @return false if the string is empty and when it is already used by another {@link PlayerModel}
+     * @param activity The hosting activity.
+     */
+    public void privacyPolicyInfo(final Activity activity) {
+        AlertDialog.Builder builder = new AlertDialog.Builder(activity, R.style.AlertDialogStyle);
+        builder.setMessage(activity.getString(R.string.dialog_privacy_info))
+                .setTitle(activity.getString(R.string.dialog_privacy_info_title));
+        builder.setPositiveButton(activity.getString(R.string.dialog_about_ok), (dialog, id) -> {
+            Intent siteIntent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://rekijan.nl/privacypolicy.php"));
+            activity.startActivity(siteIntent);
+        });
+        builder.setNegativeButton(activity.getString(R.string.dialog_cancel), null);
+
+        AlertDialog dialog = builder.create();
+        dialog.show();
+    }
+
+    /**
+     * Checks if a player name is unique within a list of players.
+     *
+     * @param newName The name to check.
+     * @param players The list of existing players.
+     * @return True if the name is unique and not empty, false otherwise.
      */
     public boolean isPlayerNameUnique(String newName, ArrayList<PlayerModel> players) {
-        if (TextUtils.isEmpty(newName)) return false;
+        if (TextUtils.isEmpty(newName)) {
+            return false;
+        }
 
         for (PlayerModel p : players) {
             if (p.getName().trim().equalsIgnoreCase(newName.trim())) {
@@ -103,57 +105,55 @@ public class CommonUtils {
     }
 
     /**
-     * Method to check if newName String isn't already being used by one of the {@link SkillModel}
+     * Checks if a skill name is unique within a list of skills.
      *
-     * @param newName String to compare to existing names
-     * @param skills  ArrayList of existing skills
-     * @return false if the string is empty and when it is already used by another {@link SkillModel}
+     * @param newName The name to check.
+     * @param skills  The list of existing skills.
+     * @return True if the name is unique and not empty, false otherwise.
      */
     public boolean isSkillNameUnique(String newName, ArrayList<SkillModel> skills) {
-        if (TextUtils.isEmpty(newName)) return false;
+        if (TextUtils.isEmpty(newName)) {
+            return false;
+        }
 
-        for (SkillModel p : skills) {
-            if (p.getName().trim().equalsIgnoreCase(newName.trim())) {
+        for (SkillModel s : skills) {
+            if (s.getName().trim().equalsIgnoreCase(newName.trim())) {
                 return false;
             }
         }
         return true;
     }
 
-    private Random getRandom() {
-        if (rng == null) {
-            rng = new Random();
-            return rng;
-        } else {
-            return rng;
-        }
-    }
-
-    private int rollDice(int maxRange) {
-        return getRandom().nextInt(maxRange) + 1;
-    }
-
+    /**
+     * Simulates a d20 roll.
+     *
+     * @return A random integer between 1 and 20.
+     */
     public int rollD20() {
         return rollDice(20);
     }
 
     /**
-     * Hides the softKeyboard
+     * Hides the soft keyboard if it's currently showing.
      *
-     * @param activity calling Activity
+     * @param activity The hosting activity.
      */
     public void hideSoftKeyboard(Activity activity) {
         if (activity.getCurrentFocus() != null) {
             View view = activity.getCurrentFocus();
             InputMethodManager imm = (InputMethodManager) activity.getSystemService(Context.INPUT_METHOD_SERVICE);
-            imm.hideSoftInputFromWindow(view.getWindowToken(), 0);
+            if (imm != null) {
+                imm.hideSoftInputFromWindow(view.getWindowToken(), 0);
+            }
         }
     }
 
     /**
      * Returns only the players that have a skill with this exact name.
-     * Used so the roll screen never shows a blank card for a player who
-     * simply doesn't have that skill.
+     *
+     * @param players   The list of players to filter.
+     * @param skillName The name of the skill to search for.
+     * @return An ArrayList of players who possess the skill.
      */
     public ArrayList<PlayerModel> filterPlayersHavingSkill(ArrayList<PlayerModel> players, String skillName) {
         ArrayList<PlayerModel> result = new ArrayList<>();
@@ -169,16 +169,17 @@ public class CommonUtils {
     }
 
     /**
-     * Builds the list of skills to show on the roll screen: the master skill
-     * list, plus any skill name a current player has that isn't in the master
-     * list (e.g. a player-added skill like "Lore (undead)").
+     * Builds the list of skills to show on the roll screen.
+     *
+     * @param app The application context.
+     * @return An ArrayList of combined SkillModel objects.
      */
     public ArrayList<SkillModel> buildDisplaySkillList(AppExtension app) {
         LinkedHashMap<String, SkillModel> merged = new LinkedHashMap<>();
-        for (SkillModel s : app.getSkillAdapter().getList()) {
+        for (SkillModel s : app.getSkillAdapter().getSkills()) {
             merged.put(s.getName(), s);
         }
-        for (PlayerModel p : app.getPlayerAdapter().getList()) {
+        for (PlayerModel p : app.getPlayerAdapter().getPlayers()) {
             for (SkillModel s : p.getSkillModels()) {
                 if (!merged.containsKey(s.getName())) {
                     merged.put(s.getName(), new SkillModel(s.getName()));
@@ -186,5 +187,21 @@ public class CommonUtils {
             }
         }
         return new ArrayList<>(merged.values());
+    }
+
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Private helpers
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /** Gets the Random number generator, initializing it if necessary. */
+    private Random getRng() {
+        if (mRng == null) {
+            mRng = new Random();
+        }
+        return mRng;
+    }
+
+    /** Simulates a dice roll with a specific range. */
+    private int rollDice(int maxRange) {
+        return getRng().nextInt(maxRange) + 1;
     }
 }

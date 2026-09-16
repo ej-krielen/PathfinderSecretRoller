@@ -26,16 +26,27 @@ import nl.rekijan.pathfindersecretroller.models.SkillModel;
 import nl.rekijan.pathfindersecretroller.utilities.CommonUtils;
 
 /**
- * Class to handle the editing of a SkillModel
+ * Fragment to handle the editing of a SkillModel.
  *
  * @author Erik-Jan Krielen ej.krielen@gmail.com
  * @since 7-3-2019
  */
 public class EditSkillFragment extends Fragment {
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Members
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    private EditText mSkillNameEditText;
+    private int mPosition;
 
-    private EditText skillNameEditText;
-    private int position;
-
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Methods
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /**
+     * Creates a new instance of EditSkillFragment for a specific skill position.
+     *
+     * @param position The position of the skill in the adapter.
+     * @return A new instance of EditSkillFragment.
+     */
     public static EditSkillFragment newInstance(int position) {
         EditSkillFragment fragment = new EditSkillFragment();
         Bundle args = new Bundle();
@@ -44,48 +55,55 @@ public class EditSkillFragment extends Fragment {
         return fragment;
     }
 
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Override methods
+    ////////////////////////////////////////////////////////////////////////////////////////////////
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         if (getArguments() != null) {
-            position = getArguments().getInt(SKILL_MODEL_POSITION);
+            mPosition = getArguments().getInt(SKILL_MODEL_POSITION);
         }
         setHasOptionsMenu(true);
     }
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, Bundle savedInstanceState) {
-
         View fragmentView = inflater.inflate(R.layout.fragment_edit_skill, container, false);
         final AppExtension app = (AppExtension) requireActivity().getApplicationContext();
 
-        // Capture the layout's EditText and set the proper text
-        skillNameEditText = fragmentView.findViewById(R.id.skill_name_editText);
-        SkillModel skill = app.getSkillAdapter().getList().get(position);
-        skillNameEditText.setText(skill.getName());
+        mSkillNameEditText = fragmentView.findViewById(R.id.skill_name_editText);
+        SkillModel skill = app.getSkillAdapter().getSkills().get(mPosition);
+        mSkillNameEditText.setText(skill.getName());
 
         return fragmentView;
     }
 
     @Override
-    public void onCreateOptionsMenu(Menu menu, MenuInflater inflater) {
+    public void onCreateOptionsMenu(@NonNull Menu menu, @NonNull MenuInflater inflater) {
         inflater.inflate(R.menu.menu_edit_skill, menu);
         super.onCreateOptionsMenu(menu, inflater);
     }
 
-    public boolean onOptionsItemSelected(MenuItem item) {
-        switch (item.getItemId()) {
-            case R.id.menu_action_save_edit_skill:
-                saveSkillInfo();
-                return true;
-            case R.id.menu_action_delete_edit_skill:
-                deleteSkillConfirm();
-                return true;
-            default:
-                return super.onOptionsItemSelected(item);
+    @Override
+    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
+        int itemId = item.getItemId();
+
+        if (itemId == R.id.menu_action_save_edit_skill) {
+            saveSkillInfo();
+            return true;
+        } else if (itemId == R.id.menu_action_delete_edit_skill) {
+            deleteSkillConfirm();
+            return true;
+        } else {
+            return super.onOptionsItemSelected(item);
         }
     }
 
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Private helpers
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /** Displays a confirmation dialog before removing a skill. */
     private void deleteSkillConfirm() {
         AppExtension app = (AppExtension) requireActivity().getApplicationContext();
         if (app.getCurrentSessionCode() != null) {
@@ -101,28 +119,19 @@ public class EditSkillFragment extends Fragment {
                 deleteSkill();
             }
         });
-        builder.setNegativeButton(this.getString(R.string.dialog_cancel), new DialogInterface.OnClickListener() {
-            @Override
-            public void onClick(DialogInterface dialogInterface, int i) {
-            }
+        builder.setNegativeButton(this.getString(R.string.dialog_cancel), (dialogInterface, i) -> {
         });
 
         AlertDialog dialog = builder.create();
         dialog.show();
     }
 
-    /**
-     * <p>Removes the skill from the app and all its players, matching by name
-     * (not position) so this stays correct even for players whose skill list
-     * has diverged from the master list, e.g. via player-added skills.</p>
-     * <p>Then close this activity</p>
-     * called by {@link #deleteSkillConfirm()} ()} ()}
-     */
+    /** Removes the skill from the app and all its players, then closes the fragment. */
     private void deleteSkill() {
         AppExtension app = (AppExtension) requireActivity().getApplicationContext();
-        String skillName = app.getSkillAdapter().getList().get(position).getName();
+        String skillName = app.getSkillAdapter().getSkills().get(mPosition).getName();
 
-        for (PlayerModel p : app.getPlayerAdapter().getList()) {
+        for (PlayerModel p : app.getPlayerAdapter().getPlayers()) {
             SkillModel toRemove = null;
             for (SkillModel s : p.getSkillModels()) {
                 if (s.getName().equals(skillName)) {
@@ -134,17 +143,14 @@ public class EditSkillFragment extends Fragment {
                 p.getSkillModels().remove(toRemove);
             }
         }
-        app.getSkillAdapter().remove(position);
+        app.getSkillAdapter().remove(mPosition);
         MainActivity activity = (MainActivity) getActivity();
-        assert activity != null;
-        activity.removeFragment(this);
+        if (activity != null) {
+            activity.removeFragment(this);
+        }
     }
 
-    /**
-     * <p>When user clicks save skill from menu check for a unique name, and save it. Also update all existing {@link PlayerModel}s with the new name</p>
-     * <p>Save all the data and close this activity</p>
-     * <p>Or instead just display an error when user tries to make a duplicate name</p>
-     */
+    /** Saves the updated skill information and closes the fragment. */
     private void saveSkillInfo() {
         AppExtension app = (AppExtension) requireActivity().getApplicationContext();
 
@@ -153,28 +159,30 @@ public class EditSkillFragment extends Fragment {
             return;
         }
 
-        String textFromEditText = skillNameEditText.getText().toString();
-        boolean isNameUnique = CommonUtils.getInstance().isSkillNameUnique(textFromEditText, app.getSkillAdapter().getList());
+        String textFromEditText = mSkillNameEditText.getText().toString();
+        boolean isNameUnique = CommonUtils.getInstance().isSkillNameUnique(textFromEditText, app.getSkillAdapter().getSkills());
         if (isNameUnique) {
-            //Update all players, to reflect the change
-            String oldName = app.getSkillAdapter().getList().get(position).getName();
-            String newName = skillNameEditText.getText().toString();
-            for (PlayerModel p : app.getPlayerAdapter().getList()) {
+            String oldName = app.getSkillAdapter().getSkills().get(mPosition).getName();
+            String newName = mSkillNameEditText.getText().toString();
+            for (PlayerModel p : app.getPlayerAdapter().getPlayers()) {
                 for (SkillModel s : p.getSkillModels()) {
                     if (s.getName().equals(oldName)) {
                         s.setName(newName);
                     }
                 }
             }
-            app.getSkillAdapter().getList().get(position).setName(newName);
+            app.getSkillAdapter().getSkills().get(mPosition).setName(newName);
+            app.getSkillAdapter().notifyItemChanged(mPosition);
             app.saveData();
             MainActivity activity = (MainActivity) getActivity();
-            assert activity != null;
-            activity.removeFragment(this);
-        } else if (textFromEditText.equals(app.getSkillAdapter().getList().get(position).getName())) {
+            if (activity != null) {
+                activity.removeFragment(this);
+            }
+        } else if (textFromEditText.equals(app.getSkillAdapter().getSkills().get(mPosition).getName())) {
             MainActivity activity = (MainActivity) getActivity();
-            assert activity != null;
-            activity.removeFragment(this);
+            if (activity != null) {
+                activity.removeFragment(this);
+            }
         } else {
             Toast.makeText(app, app.getText(R.string.error_name_not_unique), Toast.LENGTH_LONG).show();
         }

@@ -27,17 +27,35 @@ import java.util.ArrayList;
 import nl.rekijan.pathfindersecretroller.AppExtension;
 import nl.rekijan.pathfindersecretroller.MainActivity;
 import nl.rekijan.pathfindersecretroller.R;
-import nl.rekijan.pathfindersecretroller.listener.DcPickerDialogListener;
 import nl.rekijan.pathfindersecretroller.models.PlayerModel;
 import nl.rekijan.pathfindersecretroller.ui.adapter.ResultAdapter;
+import nl.rekijan.pathfindersecretroller.ui.dialogs.DcPickerDialog;
+import nl.rekijan.pathfindersecretroller.ui.dialogs.DcPickerDialogListener;
 import nl.rekijan.pathfindersecretroller.utilities.CommonUtils;
-import nl.rekijan.pathfindersecretroller.utilities.DcPickerDialog;
 
+/**
+ * Fragment to display the results of a secret roll for all players.
+ *
+ * @author Erik-Jan Krielen rekijan.apps@gmail.com
+ * @since 3-3-2019
+ */
 public class ResultFragment extends Fragment implements DcPickerDialogListener {
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Members
+    ////////////////////////////////////////////////////////////////////////////////////////////////
     private ResultAdapter mAdapter;
-    private String skillName;
-    private EditText dcEditText;
+    private String mSkillName;
+    private EditText mDcEditText;
 
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Methods
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /**
+     * Creates a new instance of ResultFragment for a specific skill.
+     *
+     * @param skillName The name of the skill to roll.
+     * @return A new instance of ResultFragment.
+     */
     public static ResultFragment newInstance(String skillName) {
         ResultFragment fragment = new ResultFragment();
         Bundle args = new Bundle();
@@ -46,11 +64,14 @@ public class ResultFragment extends Fragment implements DcPickerDialogListener {
         return fragment;
     }
 
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Override methods
+    ////////////////////////////////////////////////////////////////////////////////////////////////
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         if (getArguments() != null) {
-            skillName = getArguments().getString(SKILL_NAME);
+            mSkillName = getArguments().getString(SKILL_NAME);
         }
         setHasOptionsMenu(true);
         CommonUtils.getInstance().hideSoftKeyboard(requireActivity());
@@ -58,43 +79,48 @@ public class ResultFragment extends Fragment implements DcPickerDialogListener {
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, Bundle savedInstanceState) {
-
         View fragmentView = inflater.inflate(R.layout.fragment_result, container, false);
         final AppExtension app = (AppExtension) requireActivity().getApplicationContext();
 
         ArrayList<PlayerModel> playersWithSkill =
-                CommonUtils.getInstance().filterPlayersHavingSkill(app.getPlayerAdapter().getList(), skillName);
-        mAdapter = new ResultAdapter(app, playersWithSkill, skillName);
+                CommonUtils.getInstance().filterPlayersHavingSkill(app.getPlayerAdapter().getPlayers(), mSkillName);
+        mAdapter = new ResultAdapter(app, playersWithSkill, mSkillName);
 
         RecyclerView skillsRecyclerView = fragmentView.findViewById(R.id.result_recyclerView);
         skillsRecyclerView.setHasFixedSize(true);
         skillsRecyclerView.setLayoutManager(new LinearLayoutManager(getActivity()));
         skillsRecyclerView.setAdapter(mAdapter);
 
-        dcEditText = fragmentView.findViewById(R.id.dc_editText);
+        mDcEditText = fragmentView.findViewById(R.id.dc_editText);
 
         // Initial roll + calculate with persisted DC if available
-        String oldDcValue = String.valueOf(app.getDCvalue());
+        String oldDcValue = String.valueOf(app.getDCValue());
         mAdapter.rollDice();
         if (!TextUtils.isEmpty(oldDcValue)) {
-            dcEditText.setText(oldDcValue); // triggers TextWatcher below
-            // If you want to avoid double-calc due to TextWatcher, you can skip manual calculate here.
-            // mAdapter.calculateSuccess(Integer.parseInt(oldDcValue));
+            mDcEditText.setText(oldDcValue); // triggers TextWatcher below
         }
 
         // Open DC picker dialog
-        Button pickDCbutton = fragmentView.findViewById(R.id.pick_dc_button);
-        pickDCbutton.setOnClickListener(v -> showDCpickerDialog());
+        Button pickDcButton = fragmentView.findViewById(R.id.pick_dc_button);
+        pickDcButton.setOnClickListener(v -> showDcPickerDialog());
 
         // --- Auto-calc on valid positive input ---
-        dcEditText.addTextChangedListener(new TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
-            @Override public void onTextChanged(CharSequence s, int start, int before, int count) { }
+        mDcEditText.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+                // Not implemented
+            }
 
-            @Override public void afterTextChanged(Editable s) {
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                // Not implemented
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
                 Integer dc = parsePositiveInt(s == null ? null : s.toString());
                 if (dc != null) {
-                    app.saveDCvalue(dc);
+                    app.setDCValue(dc);
                     mAdapter.calculateSuccess(dc);
                 }
                 // If dc is invalid/empty, do nothing (keeps last valid result on screen).
@@ -109,64 +135,75 @@ public class ResultFragment extends Fragment implements DcPickerDialogListener {
         super.onPause();
         // Save last valid DC if present
         AppExtension app = (AppExtension) requireActivity().getApplicationContext();
-        Integer dc = parsePositiveInt(dcEditText.getText() == null ? null : dcEditText.getText().toString());
+        Integer dc = parsePositiveInt(mDcEditText.getText() == null ? null : mDcEditText.getText().toString());
         if (dc != null) {
-            app.saveDCvalue(dc);
+            app.setDCValue(dc);
         }
     }
 
     @Override
-    public void onCreateOptionsMenu(Menu menu, MenuInflater inflater) {
+    public void onCreateOptionsMenu(@NonNull Menu menu, @NonNull MenuInflater inflater) {
         inflater.inflate(R.menu.menu_result, menu);
         super.onCreateOptionsMenu(menu, inflater);
     }
 
     @Override
-    public boolean onOptionsItemSelected(MenuItem item) {
-        switch (item.getItemId()) {
-            case R.id.menu_action_reroll:
-                reRoll();
-                return true;
-            default:
-                return super.onOptionsItemSelected(item);
+    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
+        int itemId = item.getItemId();
+
+        if (itemId == R.id.menu_action_reroll) {
+            reRollDice();
+            return true;
+        } else {
+            return super.onOptionsItemSelected(item);
         }
-    }
-
-    private void reRoll(){
-        AppExtension app = (AppExtension) requireActivity().getApplicationContext();
-        Integer dc = parsePositiveInt(dcEditText.getText() == null ? null : dcEditText.getText().toString());
-        if (dc != null) {
-            app.saveDCvalue(dc);
-        }
-
-        MainActivity activity = (MainActivity) getActivity();
-        assert activity != null;
-        activity.removeFragment(this);
-        activity.replaceFragment(ResultFragment.newInstance(skillName));
-        activity.setActionBarTitle(getResources().getBoolean(R.bool.isTablet)
-                ? getString(R.string.title_tablet, skillName) : skillName);
-    }
-
-    private void showDCpickerDialog() {
-        DialogFragment dialog = new DcPickerDialog();
-        dialog.setTargetFragment(this, 0);
-        assert getFragmentManager() != null;
-        dialog.show(getFragmentManager(), "DcPickerDialog");
     }
 
     @Override
     public void onPositiveClick() {
         AppExtension app = (AppExtension) requireActivity().getApplicationContext();
-        int dc = app.getDCvalue();
-        dcEditText.setText(String.valueOf(dc)); // triggers auto-calc via TextWatcher
-        // mAdapter.calculateSuccess(dc); // not needed; TextWatcher handles it
-        mAdapter.notifyDataSetChanged();
+        int dc = app.getDCValue();
+        mDcEditText.setText(String.valueOf(dc)); // triggers auto-calc via TextWatcher
     }
 
-    /** Parse positive integer, return null if invalid/empty/zero */
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Private helpers
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /** Saves the current DC and restarts the fragment to trigger a fresh roll. */
+    private void reRollDice() {
+        AppExtension app = (AppExtension) requireActivity().getApplicationContext();
+        Integer dc = parsePositiveInt(mDcEditText.getText() == null ? null : mDcEditText.getText().toString());
+        if (dc != null) {
+            app.setDCValue(dc);
+        }
+
+        MainActivity activity = (MainActivity) getActivity();
+        if (activity != null) {
+            activity.removeFragment(this);
+            activity.replaceFragment(ResultFragment.newInstance(mSkillName));
+            activity.setActionBarTitle(getResources().getBoolean(R.bool.isTablet)
+                    ? getString(R.string.title_tablet, mSkillName) : mSkillName);
+        }
+    }
+
+    /** Shows the DC picker dialog. */
+    private void showDcPickerDialog() {
+        DialogFragment dialog = new DcPickerDialog();
+        dialog.setTargetFragment(this, 0);
+        dialog.show(getParentFragmentManager(), "DcPickerDialog");
+    }
+
+    /**
+     * Parses a string into a positive integer.
+     *
+     * @param s The string to parse.
+     * @return The positive integer, or null if invalid/empty/zero.
+     */
     @Nullable
     private Integer parsePositiveInt(@Nullable String s) {
-        if (TextUtils.isEmpty(s)) return null;
+        if (TextUtils.isEmpty(s)) {
+            return null;
+        }
         try {
             int val = Integer.parseInt(s.trim());
             return val > 0 ? val : null;

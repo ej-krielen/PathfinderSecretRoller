@@ -36,23 +36,35 @@ import nl.rekijan.pathfindersecretroller.models.SkillModel;
 import nl.rekijan.pathfindersecretroller.utilities.CommonUtils;
 
 /**
- * Class to manage the players as a whole. From here user can add new players or edit existing.
+ * Fragment to manage the active session and players list.
  *
  * @author Erik-Jan Krielen ej.krielen@gmail.com
- * @see PlayerModel
  * @since 4-3-2019
  */
-public class PlayersManagerFragment extends Fragment {
+public class SessionFragment extends Fragment {
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Members
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    private final SessionRepository mSessionRepository = new SessionRepository();
+    private TextView mSessionStatusTextView;
+    private ImageButton mSessionShareButton;
+    private View mSessionStatusRow;
 
-    public static Fragment newInstance() {
-        return new PlayersManagerFragment();
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Methods
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /**
+     * Creates a new instance of SessionFragment.
+     *
+     * @return A new instance of SessionFragment.
+     */
+    public static SessionFragment newInstance() {
+        return new SessionFragment();
     }
 
-    private final SessionRepository sessionRepository = new SessionRepository();
-    private TextView sessionStatusTextView;
-    private ImageButton sessionShareButton;
-    private View sessionStatusRow;
-
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Override methods
+    ////////////////////////////////////////////////////////////////////////////////////////////////
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -61,7 +73,6 @@ public class PlayersManagerFragment extends Fragment {
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, Bundle savedInstanceState) {
-
         View fragmentView = inflater.inflate(R.layout.fragment_players_manager, container, false);
         final AppExtension app = (AppExtension) requireActivity().getApplicationContext();
 
@@ -71,9 +82,9 @@ public class PlayersManagerFragment extends Fragment {
         playersRecyclerView.setLayoutManager(llm);
         playersRecyclerView.setAdapter(app.getPlayerAdapter());
 
-        sessionStatusTextView = fragmentView.findViewById(R.id.session_status_textView);
-        sessionShareButton = fragmentView.findViewById(R.id.session_share_button);
-        sessionStatusRow = fragmentView.findViewById(R.id.session_status_row);
+        mSessionStatusTextView = fragmentView.findViewById(R.id.session_status_textView);
+        mSessionShareButton = fragmentView.findViewById(R.id.session_share_button);
+        mSessionStatusRow = fragmentView.findViewById(R.id.session_status_row);
 
         String activeSessionCode = app.getCurrentSessionCode();
         if (activeSessionCode != null) {
@@ -85,7 +96,7 @@ public class PlayersManagerFragment extends Fragment {
     }
 
     @Override
-    public void onCreateOptionsMenu(Menu menu, MenuInflater inflater) {
+    public void onCreateOptionsMenu(@NonNull Menu menu, @NonNull MenuInflater inflater) {
         inflater.inflate(R.menu.menu_players, menu);
         super.onCreateOptionsMenu(menu, inflater);
     }
@@ -112,27 +123,32 @@ public class PlayersManagerFragment extends Fragment {
         }
     }
 
-    public boolean onOptionsItemSelected(MenuItem item) {
-        switch (item.getItemId()) {
-            case R.id.menu_action_add_player:
-                addPlayer();
-                return true;
-            case R.id.menu_action_reconnect_session:
-                showReconnectDialog();
-                return true;
-            case R.id.menu_action_start_session:
-                startNewSession();
-                return true;
-            case R.id.menu_action_stop_session:
-                stopSession();
-                return true;
-            default:
-                return super.onOptionsItemSelected(item);
+    @Override
+    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
+        int itemId = item.getItemId();
+
+        if (itemId == R.id.menu_action_add_player) {
+            addPlayer();
+            return true;
+        } else if (itemId == R.id.menu_action_reconnect_session) {
+            showReconnectDialog();
+            return true;
+        } else if (itemId == R.id.menu_action_start_session) {
+            startNewSession();
+            return true;
+        } else if (itemId == R.id.menu_action_stop_session) {
+            stopSession();
+            return true;
+        } else {
+            return super.onOptionsItemSelected(item);
         }
     }
 
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Private helpers
+    ////////////////////////////////////////////////////////////////////////////////////////////////
     /**
-     * Make a new {@link PlayerModel} with a unique name, add existing skills to it, refresh the adapter and save the data
+     * Adds a new player with a unique default name and the master skill list.
      */
     private void addPlayer() {
         AppExtension app = (AppExtension) requireActivity().getApplicationContext();
@@ -148,14 +164,13 @@ public class PlayersManagerFragment extends Fragment {
         do {
             playerName = "Player " + itemCount;
             itemCount++;
-        } while (!CommonUtils.getInstance().isPlayerNameUnique(playerName, app.getPlayerAdapter().getList()));
+        } while (!CommonUtils.getInstance().isPlayerNameUnique(playerName, app.getPlayerAdapter().getPlayers()));
 
         PlayerModel playerModel = new PlayerModel(playerName);
-        for (SkillModel s : app.getSkillAdapter().getList()) {
+        for (SkillModel s : app.getSkillAdapter().getSkills()) {
             playerModel.getSkillModels().add(new SkillModel(s.getName()));
         }
         app.getPlayerAdapter().add(playerModel);
-        app.getPlayerAdapter().notifyDataSetChanged();
         app.saveData();
     }
 
@@ -180,6 +195,7 @@ public class PlayersManagerFragment extends Fragment {
                 .show();
     }
 
+    /** Connects to an existing session and updates the UI. */
     private void connectToSession(String sessionCode) {
         AppExtension app = (AppExtension) requireActivity().getApplicationContext();
         app.setCurrentSessionCode(sessionCode);
@@ -189,6 +205,7 @@ public class PlayersManagerFragment extends Fragment {
         requireActivity().invalidateOptionsMenu();
     }
 
+    /** Creates a new session on Firestore and clears the local player list. */
     private void startNewSession() {
         AppExtension app = (AppExtension) requireActivity().getApplicationContext();
 
@@ -203,7 +220,7 @@ public class PlayersManagerFragment extends Fragment {
             return;
         }
 
-        sessionRepository.startSession(currentUser.getUid(), new SessionRepository.SessionStartCallback() {
+        mSessionRepository.createSession(currentUser.getUid(), new SessionRepository.SessionStartCallback() {
             @Override
             public void onSuccess(String sessionCode) {
                 app.setCurrentSessionCode(sessionCode);
@@ -220,6 +237,7 @@ public class PlayersManagerFragment extends Fragment {
         });
     }
 
+    /** Shows a dialog displaying the session code with options to copy or share. */
     private void showSessionCodeDialog(String code) {
         new AlertDialog.Builder(getActivity(), R.style.AlertDialogStyle)
                 .setTitle(R.string.dialog_session_started_title)
@@ -230,6 +248,7 @@ public class PlayersManagerFragment extends Fragment {
                 .show();
     }
 
+    /** Copies the session code to the system clipboard. */
     private void copySessionCode(String code) {
         AppExtension app = (AppExtension) requireActivity().getApplicationContext();
         ClipboardManager clipboard = (ClipboardManager) app.getSystemService(Context.CLIPBOARD_SERVICE);
@@ -239,6 +258,7 @@ public class PlayersManagerFragment extends Fragment {
         }
     }
 
+    /** Opens the system share sheet to share the session code. */
     private void shareSessionCode(String code) {
         Intent shareIntent = new Intent(Intent.ACTION_SEND);
         shareIntent.setType("text/plain");
@@ -246,7 +266,8 @@ public class PlayersManagerFragment extends Fragment {
         startActivity(Intent.createChooser(shareIntent, getString(R.string.button_share_code)));
     }
 
-        private void stopSession() {
+    /** Detaches from the current session and clears the session code. */
+    private void stopSession() {
         AppExtension app = (AppExtension) requireActivity().getApplicationContext();
         app.detachSessionListener();
         app.setCurrentSessionCode(null);
@@ -257,26 +278,26 @@ public class PlayersManagerFragment extends Fragment {
 
     /** Updates the status bar to reflect whether a session is currently active. */
     private void updateSessionStatusUI() {
-        if (sessionStatusTextView == null) {
+        if (mSessionStatusTextView == null) {
             return;
         }
         AppExtension app = (AppExtension) requireActivity().getApplicationContext();
         String code = app.getCurrentSessionCode();
         if (code != null) {
-            sessionStatusTextView.setText(getString(R.string.status_session_active, code));
-            sessionStatusRow.setBackgroundColor(
+            mSessionStatusTextView.setText(getString(R.string.status_session_active, code));
+            mSessionStatusRow.setBackgroundColor(
                     ContextCompat.getColor(requireContext(), R.color.session_active_background));
-            sessionStatusTextView.setOnClickListener(v -> showSessionCodeDialog(code));
+            mSessionStatusTextView.setOnClickListener(v -> showSessionCodeDialog(code));
 
-            sessionShareButton.setVisibility(View.VISIBLE);
-            sessionShareButton.setOnClickListener(v -> shareSessionCode(code));
+            mSessionShareButton.setVisibility(View.VISIBLE);
+            mSessionShareButton.setOnClickListener(v -> shareSessionCode(code));
         } else {
-            sessionStatusTextView.setText(R.string.status_session_none);
-            sessionStatusRow.setBackgroundColor(
+            mSessionStatusTextView.setText(R.string.status_session_none);
+            mSessionStatusRow.setBackgroundColor(
                     ContextCompat.getColor(requireContext(), R.color.session_inactive_background));
-            sessionStatusTextView.setOnClickListener(null);
+            mSessionStatusTextView.setOnClickListener(null);
 
-            sessionShareButton.setVisibility(View.GONE);
+            mSessionShareButton.setVisibility(View.GONE);
         }
     }
 }

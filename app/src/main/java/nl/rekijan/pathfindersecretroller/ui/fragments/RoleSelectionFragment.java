@@ -1,5 +1,8 @@
 package nl.rekijan.pathfindersecretroller.ui.fragments;
 
+import static nl.rekijan.pathfindersecretroller.AppConstants.ROLE_GM;
+import static nl.rekijan.pathfindersecretroller.AppConstants.ROLE_PLAYER;
+
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -13,19 +16,29 @@ import nl.rekijan.pathfindersecretroller.AppExtension;
 import nl.rekijan.pathfindersecretroller.MainActivity;
 import nl.rekijan.pathfindersecretroller.R;
 
-import static nl.rekijan.pathfindersecretroller.AppConstants.ROLE_GM;
-import static nl.rekijan.pathfindersecretroller.AppConstants.ROLE_PLAYER;
-
 /**
- * First screen on a fresh install (or after switching role):
- * lets the user choose whether this device is used as GM or as Player.
+ * First screen on a fresh install or after switching roles.
+ * Allows the user to choose between the GM and Player roles.
+ *
+ * @author Erik-Jan Krielen rekijan.apps@gmail.com
+ * @since 16-9-2026
  */
 public class RoleSelectionFragment extends Fragment {
-
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Methods
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /**
+     * Creates a new instance of RoleSelectionFragment.
+     *
+     * @return A new instance of RoleSelectionFragment.
+     */
     public static RoleSelectionFragment newInstance() {
         return new RoleSelectionFragment();
     }
 
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Override methods
+    ////////////////////////////////////////////////////////////////////////////////////////////////
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
@@ -38,9 +51,20 @@ public class RoleSelectionFragment extends Fragment {
         return view;
     }
 
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Private helpers
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /**
+     * Sets the user role and routes to the appropriate initial fragment.
+     *
+     * @param role The selected role (GM or Player).
+     */
     private void chooseRole(String role) {
         AppExtension app = (AppExtension) requireActivity().getApplicationContext();
         app.setUserRole(role);
-        ((MainActivity) requireActivity()).routeToRoleFragment(role);
+        MainActivity activity = (MainActivity) getActivity();
+        if (activity != null) {
+            activity.routeToRoleFragment(role);
+        }
     }
 }

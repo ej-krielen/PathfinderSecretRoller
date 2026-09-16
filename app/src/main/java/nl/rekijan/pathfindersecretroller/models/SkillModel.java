@@ -3,35 +3,18 @@ package nl.rekijan.pathfindersecretroller.models;
 import android.os.Parcel;
 import android.os.Parcelable;
 
+import com.google.gson.annotations.SerializedName;
+
 /**
- * Model for a Skill
+ * Data model representing a specific skill, its proficiency level, and its modifier.
  *
- * @author Erik-Jan Krielen ej.krielen@gmail.com
+ * @author Erik-Jan Krielen rekijan.apps@gmail.com
  * @since 3-3-2019
  */
 public class SkillModel implements Parcelable {
-
-    private String name;
-    private int modifier;
-    private String proficiency;
-
-    // Constructors
-    public SkillModel(String name) {
-        this.name = name;
-        proficiency = "Untrained";
-        modifier = 0;
-    }
-
-    public SkillModel() {
-        // Required for Firestore
-    }
-
-    protected SkillModel(Parcel in) {
-        name = in.readString();
-        modifier = in.readInt();
-        proficiency = in.readString();
-    }
-
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Constants
+    ////////////////////////////////////////////////////////////////////////////////////////////////
     public static final Creator<SkillModel> CREATOR = new Creator<SkillModel>() {
         @Override
         public SkillModel createFromParcel(Parcel in) {
@@ -44,24 +27,66 @@ public class SkillModel implements Parcelable {
         }
     };
 
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Members
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    @SerializedName("name")
+    private String name;
+
+    @SerializedName("modifier")
+    private int modifier;
+
+    @SerializedName("proficiency")
+    private String proficiency;
+
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Constructor
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /**
+     * Required empty constructor for Firestore.
+     */
+    public SkillModel() {
+        // Required for Firestore
+    }
+
+    /**
+     * Creates a new SkillModel with a name and default values.
+     *
+     * @param name The name of the skill.
+     */
+    public SkillModel(String name) {
+        this.name = name;
+        this.proficiency = "Untrained";
+        this.modifier = 0;
+    }
+
+    /**
+     * Creates a new SkillModel with all values specified.
+     *
+     * @param name        The name of the skill.
+     * @param proficiency The proficiency level (e.g., Trained, Expert).
+     * @param modifier    The total modifier for the skill.
+     */
     public SkillModel(String name, String proficiency, int modifier) {
         this.name = name;
         this.proficiency = proficiency;
         this.modifier = modifier;
     }
 
-    @Override
-    public int describeContents() {
-        return 0;
+    /**
+     * Constructor used by Parcelable to recreate the model from a Parcel.
+     *
+     * @param in The Parcel containing the model data.
+     */
+    protected SkillModel(Parcel in) {
+        name = in.readString();
+        modifier = in.readInt();
+        proficiency = in.readString();
     }
 
-    @Override
-    public void writeToParcel(Parcel parcel, int i) {
-        parcel.writeString(name);
-        parcel.writeInt(modifier);
-        parcel.writeString(proficiency);
-    }
-
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Methods
+    ////////////////////////////////////////////////////////////////////////////////////////////////
     public String getName() {
         return name;
     }
@@ -84,5 +109,20 @@ public class SkillModel implements Parcelable {
 
     public void setProficiency(String proficiency) {
         this.proficiency = proficiency;
+    }
+
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Override methods
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    @Override
+    public int describeContents() {
+        return 0;
+    }
+
+    @Override
+    public void writeToParcel(Parcel parcel, int i) {
+        parcel.writeString(name);
+        parcel.writeInt(modifier);
+        parcel.writeString(proficiency);
     }
 }

@@ -20,20 +20,39 @@ import nl.rekijan.pathfindersecretroller.ui.adapter.SkillListAdapter;
 import nl.rekijan.pathfindersecretroller.utilities.CommonUtils;
 
 /**
- * Class to handle the initial fragment to be shown
+ * Initial fragment shown to the GM, displaying available skills to roll.
+ *
+ * @author Erik-Jan Krielen rekijan.apps@gmail.com
+ * @since 16-9-2026
  */
 public class StartFragment extends Fragment implements AppExtension.PlayerDataListener {
-
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Members
+    ////////////////////////////////////////////////////////////////////////////////////////////////
     private SkillListAdapter mAdapter;
 
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Constructor
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /** Required empty public constructor. */
     public StartFragment() {
-        // Required empty public constructor
     }
 
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Methods
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /**
+     * Creates a new instance of StartFragment.
+     *
+     * @return A new instance of StartFragment.
+     */
     public static StartFragment newInstance() {
         return new StartFragment();
     }
 
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Override methods
+    ////////////////////////////////////////////////////////////////////////////////////////////////
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -81,6 +100,36 @@ public class StartFragment extends Fragment implements AppExtension.PlayerDataLi
         refreshSkillList();
     }
 
+    @Override
+    public void onCreateOptionsMenu(@NonNull Menu menu, @NonNull MenuInflater inflater) {
+        inflater.inflate(R.menu.menu_start, menu);
+        super.onCreateOptionsMenu(menu, inflater);
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
+        MainActivity activity = (MainActivity) getActivity();
+        if (activity == null) {
+            return super.onOptionsItemSelected(item);
+        }
+
+        int itemId = item.getItemId();
+
+        if (itemId == R.id.menu_action_manage_players) {
+            activity.replaceFragment(SessionFragment.newInstance());
+            return true;
+        } else if (itemId == R.id.menu_action_manage_skills) {
+            activity.replaceFragment(SkillsManagerFragment.newInstance());
+            return true;
+        } else {
+            return super.onOptionsItemSelected(item);
+        }
+    }
+
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Private helpers
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /** Refreshes the list of displayed skills from the master list and active players. */
     private void refreshSkillList() {
         if (mAdapter == null) {
             return;
@@ -88,27 +137,5 @@ public class StartFragment extends Fragment implements AppExtension.PlayerDataLi
         AppExtension app = (AppExtension) requireActivity().getApplicationContext();
         mAdapter.clear();
         mAdapter.addAll(CommonUtils.getInstance().buildDisplaySkillList(app));
-    }
-
-    @Override
-    public void onCreateOptionsMenu(Menu menu, MenuInflater inflater) {
-        inflater.inflate(R.menu.menu_start, menu);
-        super.onCreateOptionsMenu(menu, inflater);
-    }
-
-    public boolean onOptionsItemSelected(MenuItem item) {
-        MainActivity activity = (MainActivity) getActivity();
-        assert activity != null;
-
-        switch (item.getItemId()) {
-            case R.id.menu_action_manage_players:
-                activity.replaceFragment(PlayersManagerFragment.newInstance());
-                return true;
-            case R.id.menu_action_manage_skills:
-                activity.replaceFragment(SkillsManagerFragment.newInstance());
-                return true;
-            default:
-                return super.onOptionsItemSelected(item);
-        }
     }
 }

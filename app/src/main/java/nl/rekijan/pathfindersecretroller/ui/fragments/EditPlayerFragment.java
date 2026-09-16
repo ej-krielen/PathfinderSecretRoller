@@ -29,18 +29,29 @@ import nl.rekijan.pathfindersecretroller.ui.adapter.DetailedSkillAdapter;
 import nl.rekijan.pathfindersecretroller.utilities.CommonUtils;
 
 /**
- * Class to handle the editing of a PlayerModel
+ * Class to handle the editing of a PlayerModel.
  *
  * @author Erik-Jan Krielen ej.krielen@gmail.com
  * @since 7-3-2019
  */
 public class EditPlayerFragment extends Fragment {
-
-    private EditText playerNameEditText;
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Members
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    private EditText mPlayerNameEditText;
     private DetailedSkillAdapter mAdapter;
-    private int position;
-    private RecyclerView skillRecyclerView;
+    private int mPosition;
+    private RecyclerView mSkillRecyclerView;
 
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Methods
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /**
+     * Creates a new instance of EditPlayerFragment for a specific player position.
+     *
+     * @param position The position of the player in the adapter.
+     * @return A new instance of EditPlayerFragment.
+     */
     public static EditPlayerFragment newInstance(int position) {
         EditPlayerFragment fragment = new EditPlayerFragment();
         Bundle args = new Bundle();
@@ -49,65 +60,69 @@ public class EditPlayerFragment extends Fragment {
         return fragment;
     }
 
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Override methods
+    ////////////////////////////////////////////////////////////////////////////////////////////////
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         if (getArguments() != null) {
-            position = getArguments().getInt(PLAYER_MODEL_POSITION);
+            mPosition = getArguments().getInt(PLAYER_MODEL_POSITION);
         }
         setHasOptionsMenu(true);
     }
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, Bundle savedInstanceState) {
-
         View fragmentView = inflater.inflate(R.layout.fragment_edit_player, container, false);
         final AppExtension app = (AppExtension) requireActivity().getApplicationContext();
 
-        playerNameEditText = fragmentView.findViewById(R.id.player_name_editText);
-        PlayerModel player = app.getPlayerAdapter().getList().get(position);
-        playerNameEditText.setText(player.getName());
+        mPlayerNameEditText = fragmentView.findViewById(R.id.player_name_editText);
+        PlayerModel player = app.getPlayerAdapter().getPlayers().get(mPosition);
+        mPlayerNameEditText.setText(player.getName());
 
-        mAdapter = new DetailedSkillAdapter(app, skillPosition -> {
-            player.getSkillModels().remove(skillPosition);
-            mAdapter.notifyDataSetChanged();
-        });
-        mAdapter.setList(player.getSkillModels());
+        mAdapter = new DetailedSkillAdapter(app, skillPosition -> mAdapter.removeSkill(skillPosition));
+        mAdapter.setSkills(player.getSkillModels());
 
-        skillRecyclerView = fragmentView.findViewById(R.id.detailed_skill_recyclerView);
-        skillRecyclerView.setHasFixedSize(true);
+        mSkillRecyclerView = fragmentView.findViewById(R.id.detailed_skill_recyclerView);
+        mSkillRecyclerView.setHasFixedSize(true);
         LinearLayoutManager llm = new LinearLayoutManager(getActivity());
-        skillRecyclerView.setLayoutManager(llm);
-        skillRecyclerView.setAdapter(mAdapter);
+        mSkillRecyclerView.setLayoutManager(llm);
+        mSkillRecyclerView.setAdapter(mAdapter);
 
         fragmentView.findViewById(R.id.add_skill_button).setOnClickListener(v -> {
-            player.getSkillModels().add(new SkillModel(""));
-            mAdapter.notifyDataSetChanged();
-            skillRecyclerView.smoothScrollToPosition(mAdapter.getItemCount() - 1);
+            mAdapter.addSkill(new SkillModel(""));
+            mSkillRecyclerView.smoothScrollToPosition(mAdapter.getItemCount() - 1);
         });
 
         return fragmentView;
     }
 
     @Override
-    public void onCreateOptionsMenu(Menu menu, MenuInflater inflater) {
+    public void onCreateOptionsMenu(@NonNull Menu menu, @NonNull MenuInflater inflater) {
         inflater.inflate(R.menu.menu_edit_player, menu);
         super.onCreateOptionsMenu(menu, inflater);
     }
 
-    public boolean onOptionsItemSelected(MenuItem item) {
-        switch (item.getItemId()) {
-            case R.id.menu_action_save_edit_player:
-                savePlayerInfo();
-                return true;
-            case R.id.menu_action_remove_edit_player:
-                removePlayerConfirm();
-                return true;
-            default:
-                return super.onOptionsItemSelected(item);
+    @Override
+    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
+        int itemId = item.getItemId();
+
+        if (itemId == R.id.menu_action_save_edit_player) {
+            savePlayerInfo();
+            return true;
+        } else if (itemId == R.id.menu_action_remove_edit_player) {
+            removePlayerConfirm();
+            return true;
+        } else {
+            return super.onOptionsItemSelected(item);
         }
     }
 
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Private helpers
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /** Displays a confirmation dialog before removing a player. */
     private void removePlayerConfirm() {
         AlertDialog.Builder builder = new AlertDialog.Builder(getActivity(), R.style.AlertDialogStyle);
         builder.setMessage(this.getString(R.string.dialog_delete_message_player))
@@ -117,39 +132,40 @@ public class EditPlayerFragment extends Fragment {
                 removePlayer();
             }
         });
-        builder.setNegativeButton(this.getString(R.string.dialog_cancel), new DialogInterface.OnClickListener() {
-            @Override
-            public void onClick(DialogInterface dialogInterface, int i) {
-            }
+        builder.setNegativeButton(this.getString(R.string.dialog_cancel), (dialogInterface, i) -> {
         });
 
         AlertDialog dialog = builder.create();
         dialog.show();
     }
 
+    /** Removes the player from the app and closes the fragment. */
     private void removePlayer() {
         AppExtension app = (AppExtension) requireActivity().getApplicationContext();
-        app.getPlayerAdapter().remove(position);
+        app.getPlayerAdapter().remove(mPosition);
         MainActivity activity = (MainActivity) getActivity();
-        assert activity != null;
-        activity.removeFragment(this);
+        if (activity != null) {
+            activity.removeFragment(this);
+        }
     }
 
+    /** Saves the updated player information and closes the fragment. */
     private void savePlayerInfo() {
         AppExtension app = (AppExtension) requireActivity().getApplicationContext();
 
-        String textFromEditText = playerNameEditText.getText().toString();
-        boolean isNameUnique = CommonUtils.getInstance().isPlayerNameUnique(textFromEditText, app.getPlayerAdapter().getList());
+        String textFromEditText = mPlayerNameEditText.getText().toString();
+        boolean isNameUnique = CommonUtils.getInstance().isPlayerNameUnique(textFromEditText, app.getPlayerAdapter().getPlayers());
         if (isNameUnique) {
-            app.getPlayerAdapter().getList().get(position).setName(playerNameEditText.getText().toString());
-        } else if (!textFromEditText.equals(app.getPlayerAdapter().getList().get(position).getName())) {
+            app.getPlayerAdapter().getPlayers().get(mPosition).setName(mPlayerNameEditText.getText().toString());
+        } else if (!textFromEditText.equals(app.getPlayerAdapter().getPlayers().get(mPosition).getName())) {
             Toast.makeText(app, app.getText(R.string.error_name_not_unique), Toast.LENGTH_LONG).show();
         }
 
-        app.getPlayerAdapter().notifyDataSetChanged();
+        app.getPlayerAdapter().notifyItemChanged(mPosition);
         app.saveData();
         MainActivity activity = (MainActivity) getActivity();
-        assert activity != null;
-        activity.removeFragment(this);
+        if (activity != null) {
+            activity.removeFragment(this);
+        }
     }
 }

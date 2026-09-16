@@ -9,41 +9,51 @@ import nl.rekijan.pathfindersecretroller.R;
 import nl.rekijan.pathfindersecretroller.models.SkillModel;
 
 /**
- * <p>Listener for EditText</p>
+ * Listener for EditText that updates a SkillModel based on user input.
  *
  * @author Erik-Jan Krielen ej.krielen@gmail.com
- * @see nl.rekijan.pathfindersecretroller.ui.adapter.DetailedSkillAdapter
  * @since 3-3-2019
  */
 public class GenericTextWatcher implements TextWatcher {
-    private View view;
-    private SkillModel skill;
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Members
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    private final View mView;
+    private final SkillModel mSkill;
 
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Constructor
+    ////////////////////////////////////////////////////////////////////////////////////////////////
     public GenericTextWatcher(SkillModel skill, View view) {
-        this.skill = skill;
-        this.view = view;
+        this.mSkill = skill;
+        this.mView = view;
     }
 
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Override methods
+    ////////////////////////////////////////////////////////////////////////////////////////////////
     @Override
     public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+        // Not implemented
     }
 
     @Override
     public void onTextChanged(CharSequence s, int start, int before, int count) {
+        // Not implemented
     }
 
+    /** Updates the SkillModel based on which EditText was edited. */
     @Override
     public void afterTextChanged(Editable s) {
         String text = s.toString();
-        switch (view.getId()) {
-            case R.id.skill_modifier_editText:
-                if (!text.equals("-")) {
-                    skill.setModifier(TextUtils.isEmpty(text) ? 0 : Integer.parseInt(text));
-                }
-                break;
-            case R.id.skill_name_editText:
-                skill.setName(text);
-                break;
+        int viewId = mView.getId();
+
+        if (viewId == R.id.skill_modifier_editText) {
+            if (!text.equals("-")) {
+                mSkill.setModifier(TextUtils.isEmpty(text) ? 0 : Integer.parseInt(text));
+            }
+        } else if (viewId == R.id.skill_name_editText) {
+            mSkill.setName(text);
         }
     }
 }

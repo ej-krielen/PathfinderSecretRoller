@@ -1,13 +1,8 @@
 package nl.rekijan.pathfindersecretroller;
 
-import static nl.rekijan.pathfindersecretroller.AppConstants.CURRENT_SESSION_CODE_TAG;
-import static nl.rekijan.pathfindersecretroller.AppConstants.DC_DIFFICULTY;
-import static nl.rekijan.pathfindersecretroller.AppConstants.DC_LEVEL;
-import static nl.rekijan.pathfindersecretroller.AppConstants.DC_VALUE;
 import static nl.rekijan.pathfindersecretroller.AppConstants.GSON_TAG_MY_PLAYER;
 import static nl.rekijan.pathfindersecretroller.AppConstants.GSON_TAG_PLAYER_LIST;
 import static nl.rekijan.pathfindersecretroller.AppConstants.GSON_TAG_SKILL_LIST;
-import static nl.rekijan.pathfindersecretroller.AppConstants.ROLE_PREF_TAG;
 import static nl.rekijan.pathfindersecretroller.AppConstants.SHARED_PREF_TAG;
 
 import android.app.Application;
@@ -25,6 +20,7 @@ import java.lang.reflect.Type;
 import java.util.ArrayList;
 import java.util.List;
 
+import nl.rekijan.pathfindersecretroller.data.AppPreferences;
 import nl.rekijan.pathfindersecretroller.data.SessionRepository;
 import nl.rekijan.pathfindersecretroller.models.PlayerModel;
 import nl.rekijan.pathfindersecretroller.models.SkillModel;
@@ -32,30 +28,218 @@ import nl.rekijan.pathfindersecretroller.ui.adapter.PlayerAdapter;
 import nl.rekijan.pathfindersecretroller.ui.adapter.SkillListAdapter;
 
 /**
- * Class for methods and variables that need to be app-wide
+ * Class for methods and variables that need to be app-wide.
  *
- * @author Erik-Jan Krielen ej.krielen@gmail.com
+ * @author Erik-Jan Krielen rekijan.apps@gmail.com
  * @since 3-3-2019
  */
 public class AppExtension extends Application {
-
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Members
+    ////////////////////////////////////////////////////////////////////////////////////////////////
     private SkillListAdapter mSkillListAdapter;
     private PlayerAdapter mPlayerAdapter;
     private FirebaseAuth mAuth;
-    private String title;
-    private boolean showBackNavigation;
-    private SessionRepository sessionRepository;
-    private ListenerRegistration sessionListener;
+    private String mTitle;
+    private boolean mShowBackNavigation;
+    private SessionRepository mSessionRepository;
+    private ListenerRegistration mSessionListener;
+    private AppPreferences mPreferences;
+    private final List<PlayerDataListener> mPlayerDataListeners = new ArrayList<>();
 
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Methods
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /** Callback interface for player data changes. */
+    public interface PlayerDataListener {
+        void onPlayerDataChanged();
+    }
+
+    /**
+     * Attaches a live players listener for the given session, so player
+     * updates keep arriving no matter which screen the GM is currently on.
+     * Any previous listener is detached first.
+     *
+     * @param sessionCode The code of the session to listen to.
+     */
+    public void attachSessionListener(String sessionCode) {
+        detachSessionListener();
+
+        mSessionListener = mSessionRepository.listenToPlayers(sessionCode, new SessionRepository.PlayersUpdateListener() {
+            @Override
+            public void onPlayersUpdated(List<PlayerModel> players) {
+                getPlayerAdapter().setPlayers(players);
+                saveData();
+                notifyPlayerDataChanged();
+            }
+
+            @Override
+            public void onError(Exception e) {
+                // Session-level errors surface via the GM screen's own UI
+            }
+        });
+    }
+
+    /** Detaches the live players listener, if one is attached. */
+    public void detachSessionListener() {
+        if (mSessionListener != null) {
+            mSessionListener.remove();
+            mSessionListener = null;
+        }
+    }
+
+    /**
+     * Adds a listener for player data changes.
+     *
+     * @param listener The listener to add.
+     */
+    public void addPlayerDataListener(PlayerDataListener listener) {
+        mPlayerDataListeners.add(listener);
+    }
+
+    /**
+     * Removes a listener for player data changes.
+     *
+     * @param listener The listener to remove.
+     */
+    public void removePlayerDataListener(PlayerDataListener listener) {
+        mPlayerDataListeners.remove(listener);
+    }
+
+    /**
+     * Saves skill and player list data to SharedPreferences.
+     */
+    public void saveData() {
+        SharedPreferences sharedPreferences = this.getSharedPreferences(SHARED_PREF_TAG, Context.MODE_PRIVATE);
+        SharedPreferences.Editor editor = sharedPreferences.edit();
+
+        Gson gsonSkillList = new Gson();
+        ArrayList<SkillModel> skills = mSkillListAdapter.getSkills();
+        String jsonSkillList = gsonSkillList.toJson(skills);
+        editor.putString(GSON_TAG_SKILL_LIST, jsonSkillList);
+
+        Gson gsonPlayerList = new Gson();
+        ArrayList<PlayerModel> players = mPlayerAdapter.getPlayers();
+        String jsonPlayerList = gsonPlayerList.toJson(players);
+        editor.putString(GSON_TAG_PLAYER_LIST, jsonPlayerList);
+
+        editor.apply();
+    }
+
+    public void setDCValue(int dc) {
+        mPreferences.setDCValue(dc);
+    }
+
+    public int getDCValue() {
+        return mPreferences.getDCValue();
+    }
+
+    public void setDCLevel(int level) {
+        mPreferences.setDCLevel(level);
+    }
+
+    public int getDCLevel() {
+        return mPreferences.getDCLevel();
+    }
+
+    public void setDCDifficulty(int dc) {
+        mPreferences.setDCDifficulty(dc);
+    }
+
+    public int getDCDifficulty() {
+        return mPreferences.getDCDifficulty();
+    }
+
+    public void setActionBarTitle(String title) {
+        this.mTitle = title;
+    }
+
+    public String getUserRole() {
+        return mPreferences.getUserRole();
+    }
+
+    public void setUserRole(String role) {
+        mPreferences.setUserRole(role);
+    }
+
+    /**
+     * Load this device's own player profile (name + skills), or null if
+     * the player hasn't filled one in yet.
+     *
+     * @return The PlayerModel of the local player, or null.
+     */
+    public PlayerModel getMyPlayer() {
+        SharedPreferences sharedPreferences = this.getSharedPreferences(SHARED_PREF_TAG, Context.MODE_PRIVATE);
+        Gson gson = new Gson();
+        String json = sharedPreferences.getString(GSON_TAG_MY_PLAYER, null);
+        return json != null ? gson.fromJson(json, PlayerModel.class) : null;
+    }
+
+    /**
+     * Save this device's own player profile locally.
+     *
+     * @param player The PlayerModel to save.
+     */
+    public void saveMyPlayer(PlayerModel player) {
+        SharedPreferences sharedPreferences = this.getSharedPreferences(SHARED_PREF_TAG, Context.MODE_PRIVATE);
+        SharedPreferences.Editor editor = sharedPreferences.edit();
+        editor.putString(GSON_TAG_MY_PLAYER, new Gson().toJson(player));
+        editor.apply();
+    }
+
+    public SkillListAdapter getSkillAdapter() {
+        return mSkillListAdapter;
+    }
+
+    public void setSkillAdapter(SkillListAdapter skillListAdapter) {
+        this.mSkillListAdapter = skillListAdapter;
+    }
+
+    public PlayerAdapter getPlayerAdapter() {
+        return mPlayerAdapter;
+    }
+
+    public void setPlayerAdapter(PlayerAdapter playerAdapter) {
+        this.mPlayerAdapter = playerAdapter;
+    }
+
+    public String getActionBarTitle() {
+        return mTitle;
+    }
+
+    public boolean showBackNavigation() {
+        return mShowBackNavigation;
+    }
+
+    public void setShowBackNavigation(boolean showBackNavigation) {
+        this.mShowBackNavigation = showBackNavigation;
+    }
+
+    public String getCurrentSessionCode() {
+        return mPreferences.getCurrentSessionCode();
+    }
+
+    public void setCurrentSessionCode(String code) {
+        mPreferences.setCurrentSessionCode(code);
+    }
+
+    public FirebaseAuth getAuth() {
+        return mAuth;
+    }
+
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Override methods
+    ////////////////////////////////////////////////////////////////////////////////////////////////
     @Override
     public void onCreate() {
         super.onCreate();
         mSkillListAdapter = new SkillListAdapter();
         mPlayerAdapter = new PlayerAdapter();
-        showBackNavigation = false;
+        mShowBackNavigation = false;
+        mPreferences = new AppPreferences(this);
         initializeData();
         initializeFirebaseAuth();
-        sessionRepository = new SessionRepository();
+        mSessionRepository = new SessionRepository();
 
         String activeSessionCode = getCurrentSessionCode();
         if (activeSessionCode != null) {
@@ -63,6 +247,9 @@ public class AppExtension extends Application {
         }
     }
 
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Private helpers
+    ////////////////////////////////////////////////////////////////////////////////////////////////
     /**
      * If data has been saved from previous usage use that, otherwise use default data.
      */
@@ -87,7 +274,6 @@ public class AppExtension extends Application {
             getSkillAdapter().add(new SkillModel(getString(R.string.default_skill_religion)));
             getSkillAdapter().add(new SkillModel(getString(R.string.default_skill_society)));
             getSkillAdapter().add(new SkillModel(getString(R.string.default_skill_stealth)));
-            getSkillAdapter().add(new SkillModel(getString(R.string.default_skill_lore)));
         }
 
         Gson gsonPlayerList = new Gson();
@@ -105,8 +291,8 @@ public class AppExtension extends Application {
             getPlayerAdapter().add(new PlayerModel("Player 3"));
             getPlayerAdapter().add(new PlayerModel("Player 4"));
 
-            for (PlayerModel p : getPlayerAdapter().getList()) {
-                for (SkillModel s : getSkillAdapter().getList()) {
+            for (PlayerModel p : getPlayerAdapter().getPlayers()) {
+                for (SkillModel s : getSkillAdapter().getSkills()) {
                     p.getSkillModels().add(new SkillModel(s.getName()));
                 }
             }
@@ -135,203 +321,11 @@ public class AppExtension extends Application {
     }
 
     /**
-     * Attaches a live players listener for the given session, so player
-     * updates keep arriving no matter which screen the GM is currently on.
-     * Any previous listener is detached first. The player adapter is fully
-     * rebuilt from Firestore on every change — no local merging.
+     * Notifies all registered listeners that player data has changed.
      */
-    public void attachSessionListener(String sessionCode) {
-        detachSessionListener();
-
-        sessionListener = sessionRepository.listenToPlayers(sessionCode, new SessionRepository.PlayersUpdateListener() {
-            @Override
-            public void onPlayersUpdated(List<PlayerModel> players) {
-                getPlayerAdapter().clear();
-                for (PlayerModel player : players) {
-                    getPlayerAdapter().add(player);
-                }
-                getPlayerAdapter().notifyDataSetChanged();
-                saveData();
-                notifyPlayerDataChanged();
-            }
-
-            @Override
-            public void onError(Exception e) {
-                // Session-level errors surface via the GM screen's own UI when
-                // it's visible; nothing actionable to show while backgrounded.
-            }
-        });
-    }
-
-    /** Detaches the live players listener, if one is attached. */
-    public void detachSessionListener() {
-        if (sessionListener != null) {
-            sessionListener.remove();
-            sessionListener = null;
-        }
-    }
-
-    public interface PlayerDataListener {
-        void onPlayerDataChanged();
-    }
-
-    private final List<PlayerDataListener> playerDataListeners = new ArrayList<>();
-
-    public void addPlayerDataListener(PlayerDataListener listener) {
-        playerDataListeners.add(listener);
-    }
-
-    public void removePlayerDataListener(PlayerDataListener listener) {
-        playerDataListeners.remove(listener);
-    }
-
     private void notifyPlayerDataChanged() {
-        for (PlayerDataListener listener : new ArrayList<>(playerDataListeners)) {
+        for (PlayerDataListener listener : new ArrayList<>(mPlayerDataListeners)) {
             listener.onPlayerDataChanged();
         }
     }
-
-    //////////////////////////////////////////////////////////////////
-    // Save and load data in shared preferences
-    //////////////////////////////////////////////////////////////////
-    public void saveData() {
-        SharedPreferences sharedPreferences = this.getSharedPreferences(SHARED_PREF_TAG, Context.MODE_PRIVATE);
-        SharedPreferences.Editor editor = sharedPreferences.edit();
-
-        Gson gsonSkillList = new Gson();
-        ArrayList<SkillModel> skills = mSkillListAdapter.getList();
-        String jsonSkillList = gsonSkillList.toJson(skills);
-        editor.putString(GSON_TAG_SKILL_LIST, jsonSkillList);
-
-        Gson gsonPlayerList = new Gson();
-        ArrayList<PlayerModel> players = mPlayerAdapter.getList();
-        String jsonPlayerList = gsonPlayerList.toJson(players);
-        editor.putString(GSON_TAG_PLAYER_LIST, jsonPlayerList);
-
-        editor.apply();
-    }
-
-    public void saveDCvalue(int dc) {
-        SharedPreferences sharedPreferences = this.getSharedPreferences(SHARED_PREF_TAG, Context.MODE_PRIVATE);
-        SharedPreferences.Editor editor = sharedPreferences.edit();
-        editor.putInt(DC_VALUE, dc);
-        editor.apply();
-    }
-
-    public int getDCvalue() {
-        SharedPreferences sharedPreferences = this.getSharedPreferences(SHARED_PREF_TAG, Context.MODE_PRIVATE);
-        return sharedPreferences.getInt(DC_VALUE, 13);
-    }
-
-    public void saveDClevel(int level) {
-        SharedPreferences sharedPreferences = this.getSharedPreferences(SHARED_PREF_TAG, Context.MODE_PRIVATE);
-        SharedPreferences.Editor editor = sharedPreferences.edit();
-        editor.putInt(DC_LEVEL, level);
-        editor.apply();
-    }
-
-    public int getDClevel() {
-        SharedPreferences sharedPreferences = this.getSharedPreferences(SHARED_PREF_TAG, Context.MODE_PRIVATE);
-        return sharedPreferences.getInt(DC_LEVEL, 1);
-    }
-
-    public void saveDCdifficulty(int dc) {
-        SharedPreferences sharedPreferences = this.getSharedPreferences(SHARED_PREF_TAG, Context.MODE_PRIVATE);
-        SharedPreferences.Editor editor = sharedPreferences.edit();
-        editor.putInt(DC_DIFFICULTY, dc);
-        editor.apply();
-    }
-
-    public void setActionBarTitle(String title) {
-        this.title = title;
-    }
-
-    public int getDCdifficulty() {
-        SharedPreferences sharedPreferences = this.getSharedPreferences(SHARED_PREF_TAG, Context.MODE_PRIVATE);
-        return sharedPreferences.getInt(DC_DIFFICULTY, 1);
-    }
-
-    public String getUserRole() {
-        SharedPreferences sharedPreferences = this.getSharedPreferences(SHARED_PREF_TAG, Context.MODE_PRIVATE);
-        return sharedPreferences.getString(ROLE_PREF_TAG, null);
-    }
-
-    public void setUserRole(String role) {
-        SharedPreferences sharedPreferences = this.getSharedPreferences(SHARED_PREF_TAG, Context.MODE_PRIVATE);
-        SharedPreferences.Editor editor = sharedPreferences.edit();
-        editor.putString(ROLE_PREF_TAG, role);
-        editor.apply();
-    }
-
-    /**
-     * Load this device's own player profile (name + skills), or null if
-     * the player hasn't filled one in yet.
-     */
-    public PlayerModel getMyPlayer() {
-        SharedPreferences sharedPreferences = this.getSharedPreferences(SHARED_PREF_TAG, Context.MODE_PRIVATE);
-        Gson gson = new Gson();
-        String json = sharedPreferences.getString(GSON_TAG_MY_PLAYER, null);
-        return json != null ? gson.fromJson(json, PlayerModel.class) : null;
-    }
-
-    /** Save this device's own player profile locally. */
-    public void saveMyPlayer(PlayerModel player) {
-        SharedPreferences sharedPreferences = this.getSharedPreferences(SHARED_PREF_TAG, Context.MODE_PRIVATE);
-        SharedPreferences.Editor editor = sharedPreferences.edit();
-        editor.putString(GSON_TAG_MY_PLAYER, new Gson().toJson(player));
-        editor.apply();
-    }
-
-    //////////////////////////////////////////////////////////////////
-    // End of region
-    //////////////////////////////////////////////////////////////////
-
-
-    //////////////////////////////////////////////////////////////////
-    // Getters and setters
-    //////////////////////////////////////////////////////////////////
-    public SkillListAdapter getSkillAdapter() {
-        return mSkillListAdapter;
-    }
-
-    public void setSkillAdapter(SkillListAdapter mSkillListAdapter) {
-        this.mSkillListAdapter = mSkillListAdapter;
-    }
-
-    public PlayerAdapter getPlayerAdapter() {
-        return mPlayerAdapter;
-    }
-
-    public void setPlayerAdapter(PlayerAdapter mPlayerAdapter) {
-        this.mPlayerAdapter = mPlayerAdapter;
-    }
-
-    public String getActionBarTitle() {
-        return title;
-    }
-
-    public boolean showBackNavigation() {
-        return showBackNavigation;
-    }
-
-    public void setShowBackNavigation(boolean showBackNavigation) {
-        this.showBackNavigation = showBackNavigation;
-    }
-
-    public String getCurrentSessionCode() {
-        SharedPreferences sharedPreferences = this.getSharedPreferences(SHARED_PREF_TAG, Context.MODE_PRIVATE);
-        return sharedPreferences.getString(CURRENT_SESSION_CODE_TAG, null);
-    }
-
-    public void setCurrentSessionCode(String code) {
-        SharedPreferences sharedPreferences = this.getSharedPreferences(SHARED_PREF_TAG, Context.MODE_PRIVATE);
-        SharedPreferences.Editor editor = sharedPreferences.edit();
-        editor.putString(CURRENT_SESSION_CODE_TAG, code);
-        editor.apply();
-    }
-
-    public FirebaseAuth getAuth() {
-        return mAuth;
-    }
-
 }

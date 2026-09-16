@@ -25,114 +25,68 @@ import nl.rekijan.pathfindersecretroller.models.SkillModel;
 import nl.rekijan.pathfindersecretroller.utilities.CommonUtils;
 
 /**
- * RecyclerView.Adapter for results of skills being rolled
+ * RecyclerView.Adapter for results of skills being rolled.
+ *
+ * @author Erik-Jan Krielen rekijan.apps@gmail.com
+ * @since 3-3-2019
  */
 public class ResultAdapter extends RecyclerView.Adapter<ResultAdapter.PlayerViewHolder> {
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Members
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    private final AppExtension mApp;
+    private final String mSkillName;
+    private final ArrayList<PlayerModel> mPlayers;
 
-    private final AppExtension app;
-    private final String skillName;
-    private ArrayList<PlayerModel> players;
-
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Constructor
+    ////////////////////////////////////////////////////////////////////////////////////////////////
     public ResultAdapter(AppExtension app, ArrayList<PlayerModel> players, String skillName) {
-        this.app = app;
-        this.players = players;
-        this.skillName = skillName;
+        this.mApp = app;
+        this.mPlayers = players;
+        this.mSkillName = skillName;
     }
 
-    public ArrayList<PlayerModel> getList() { return players; }
-
-    public void setPlayers(ArrayList<PlayerModel> players) { this.players = players; }
-
-    @Override public int getItemCount() { return players.size(); }
-
-    /** Roll d20 for each player and update results */
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Methods
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /**
+     * Rolls a d20 for each player, updates natural rolls, modifies totals,
+     * and calculates degrees of success against the current party DC.
+     */
     public void rollDice() {
-        for (PlayerModel p : players) {
-            SkillModel playerSkill = null;
-            for (SkillModel s : p.getSkillModels()) {
-                if (s.getName().equals(skillName)) { playerSkill = s; break; }
-            }
+        int dc = mApp.getDCValue();
+        for (PlayerModel p : mPlayers) {
+            SkillModel playerSkill = findSkillForPlayer(p);
             int diceRoll = CommonUtils.getInstance().rollD20();
             int endResult = diceRoll + (playerSkill != null ? playerSkill.getModifier() : 0);
-            p.setDiceRoll(diceRoll);
-            p.setResult(endResult);
-            calculateSuccess(app.getDCvalue());
+            p.setNaturalRoll(diceRoll);
+            p.setCheckResult(endResult);
+            evaluateOutcome(p, dc);
         }
-        notifyDataSetChanged();
+        notifyItemRangeChanged(0, mPlayers.size());
     }
 
-    /** Reroll for one player */
-    private void rerollDice(PlayerModel player) {
-        SkillModel playerSkill = null;
-        for (SkillModel s : player.getSkillModels()) {
-            if (s.getName().equals(skillName)) { playerSkill = s; break; }
-        }
-        int diceRoll = CommonUtils.getInstance().rollD20();
-        int endResult = diceRoll + (playerSkill != null ? playerSkill.getModifier() : 0);
-        player.setDiceRoll(diceRoll);
-        player.setResult(endResult);
-        calculateSuccess(app.getDCvalue());
-        notifyDataSetChanged();
-    }
-
-    /** Compare results with DC and set success strings */
+    /**
+     * Compares each player's roll result against a specific DC value and updates
+     * their localized success outcome texts accordingly.
+     *
+     * @param dc The check DC value to verify success against.
+     */
     public void calculateSuccess(int dc) {
-        for (PlayerModel p : players) {
-            int result = p.getResult();
-            if (result >= dc) {
-                if ((result - 10) >= dc) {
-                    p.setSuccess(app.getString(R.string.result_critical_success));
-                } else {
-                    p.setSuccess(app.getString(R.string.result_success));
-                }
-            } else {
-                if (result <= (dc - 10)) {
-                    p.setSuccess(app.getString(R.string.result_critical_fail));
-                } else {
-                    p.setSuccess(app.getString(R.string.result_failed));
-                }
-            }
-            // natural 1 / 20 override
-            if (p.getDiceRoll() == 1) {
-                p.setSuccess(app.getString(R.string.result_natural_one));
-            } else if (p.getDiceRoll() == 20) {
-                p.setSuccess(app.getString(R.string.result_natural_twenty));
-            }
+        for (PlayerModel p : mPlayers) {
+            evaluateOutcome(p, dc);
         }
-        notifyDataSetChanged();
+        notifyItemRangeChanged(0, mPlayers.size());
     }
 
-    /* ===== ViewHolder ===== */
-    public static class PlayerViewHolder extends RecyclerView.ViewHolder {
-        CardView resultCardView;
-        TextView playerNameTextView;
-        MaterialButton rerollPlayerButton;
-
-        TextView outcomeTextView;
-        TextView d20ValueTextView;
-        TextView checkValueTextView;
-        TextView proficiencyValueTextView;
-        TextView modValueTextView;
-
-        ImageView d20Icon;   // <— add this
-
-        PlayerViewHolder(View itemView) {
-            super(itemView);
-            resultCardView = itemView.findViewById(R.id.result_cardView);
-            playerNameTextView = itemView.findViewById(R.id.result_player_name_textView);
-            rerollPlayerButton = itemView.findViewById(R.id.reroll_player_button);
-
-            outcomeTextView = itemView.findViewById(R.id.result_player_outcome_textView);
-            d20ValueTextView = itemView.findViewById(R.id.d20_value);
-            checkValueTextView = itemView.findViewById(R.id.result_player_check_result_textView);
-            proficiencyValueTextView = itemView.findViewById(R.id.result_player_proficiency_textView);
-            modValueTextView = itemView.findViewById(R.id.result_player_modifier_textView);
-
-            d20Icon = itemView.findViewById(R.id.d20_icon); // <— bind it
-        }
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Override methods
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    @Override
+    public int getItemCount() {
+        return mPlayers.size();
     }
-
-    /* ====================== */
 
     @NonNull
     @Override
@@ -142,35 +96,26 @@ public class ResultAdapter extends RecyclerView.Adapter<ResultAdapter.PlayerView
     }
 
     @Override
-    public void onBindViewHolder(@NonNull final ResultAdapter.PlayerViewHolder holder, final int position) {
-        final PlayerModel player = players.get(position);
+    public void onBindViewHolder(@NonNull final PlayerViewHolder holder, final int position) {
+        final PlayerModel player = mPlayers.get(position);
 
         holder.playerNameTextView.setText(player.getName());
 
-        SkillModel playerSkill = null;
-        for (SkillModel s : player.getSkillModels()) {
-            if (s.getName().equals(skillName)) {
-                playerSkill = s;
-                break;
-            }
-        }
+        SkillModel playerSkill = findSkillForPlayer(player);
 
         if (playerSkill != null) {
-            // Dice + totals
-            holder.d20ValueTextView.setText(String.valueOf(player.getDiceRoll()));  // natural value
-            holder.checkValueTextView.setText(String.valueOf(player.getResult()));
+            holder.d20ValueTextView.setText(String.valueOf(player.getNaturalRoll()));
+            holder.checkValueTextView.setText(String.valueOf(player.getCheckResult()));
 
-            // Proficiency + mod
             holder.proficiencyValueTextView.setText(playerSkill.getProficiency());
             int mod = playerSkill.getModifier();
             holder.modValueTextView.setText(mod >= 0 ? "+" + mod : String.valueOf(mod));
 
-            // Outcome pill text
-            holder.outcomeTextView.setText(player.getSuccess());
+            holder.outcomeTextView.setText(player.getOutcome());
 
-            int nat = player.getDiceRoll(); // 1..20
+            int nat = player.getNaturalRoll();
             int colorRes = (nat == 20) ? R.color.die_crit_success
-                    : (nat == 1)  ? R.color.die_crit_fail
+                    : (nat == 1) ? R.color.die_crit_fail
                     : R.color.die_default;
 
             int tint = ContextCompat.getColor(holder.itemView.getContext(), colorRes);
@@ -180,6 +125,88 @@ public class ResultAdapter extends RecyclerView.Adapter<ResultAdapter.PlayerView
             holder.d20ValueTextView.setTextColor(textColor);
 
             holder.rerollPlayerButton.setOnClickListener(v -> rerollDice(player));
+        }
+    }
+
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Public helpers
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /** ViewHolder for displaying single player roll results. */
+    public static class PlayerViewHolder extends RecyclerView.ViewHolder {
+        CardView resultCardView;
+        TextView playerNameTextView;
+        MaterialButton rerollPlayerButton;
+        TextView outcomeTextView;
+        TextView d20ValueTextView;
+        TextView checkValueTextView;
+        TextView proficiencyValueTextView;
+        TextView modValueTextView;
+        ImageView d20Icon;
+
+        PlayerViewHolder(View itemView) {
+            super(itemView);
+            resultCardView = itemView.findViewById(R.id.result_cardView);
+            playerNameTextView = itemView.findViewById(R.id.result_player_name_textView);
+            rerollPlayerButton = itemView.findViewById(R.id.reroll_player_button);
+            outcomeTextView = itemView.findViewById(R.id.result_player_outcome_textView);
+            d20ValueTextView = itemView.findViewById(R.id.d20_value);
+            checkValueTextView = itemView.findViewById(R.id.result_player_check_result_textView);
+            proficiencyValueTextView = itemView.findViewById(R.id.result_player_proficiency_textView);
+            modValueTextView = itemView.findViewById(R.id.result_player_modifier_textView);
+            d20Icon = itemView.findViewById(R.id.d20_icon);
+        }
+    }
+
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Private helpers
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /** Re-rolls a single player's check and recalculates outcomes. */
+    private void rerollDice(PlayerModel player) {
+        SkillModel playerSkill = findSkillForPlayer(player);
+        int diceRoll = CommonUtils.getInstance().rollD20();
+        int endResult = diceRoll + (playerSkill != null ? playerSkill.getModifier() : 0);
+        player.setNaturalRoll(diceRoll);
+        player.setCheckResult(endResult);
+
+        evaluateOutcome(player, mApp.getDCValue());
+
+        int position = mPlayers.indexOf(player);
+        if (position != -1) {
+            notifyItemChanged(position);
+        }
+    }
+
+    /** Finds the SkillModel corresponding to this adapter's skill name for a player. */
+    private SkillModel findSkillForPlayer(PlayerModel player) {
+        for (SkillModel s : player.getSkillModels()) {
+            if (s.getName().equals(mSkillName)) {
+                return s;
+            }
+        }
+        return null;
+    }
+
+    /** Calculates the degree of success for a single player against a DC. */
+    private void evaluateOutcome(PlayerModel p, int dc) {
+        int result = p.getCheckResult();
+        if (result >= dc) {
+            if ((result - 10) >= dc) {
+                p.setOutcome(mApp.getString(R.string.result_critical_success));
+            } else {
+                p.setOutcome(mApp.getString(R.string.result_success));
+            }
+        } else {
+            if (result <= (dc - 10)) {
+                p.setOutcome(mApp.getString(R.string.result_critical_fail));
+            } else {
+                p.setOutcome(mApp.getString(R.string.result_failed));
+            }
+        }
+
+        if (p.getNaturalRoll() == 1) {
+            p.setOutcome(mApp.getString(R.string.result_natural_one));
+        } else if (p.getNaturalRoll() == 20) {
+            p.setOutcome(mApp.getString(R.string.result_natural_twenty));
         }
     }
 }

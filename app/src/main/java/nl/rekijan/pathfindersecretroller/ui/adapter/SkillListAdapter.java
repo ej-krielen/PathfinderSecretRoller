@@ -22,47 +22,124 @@ import nl.rekijan.pathfindersecretroller.ui.fragments.ResultFragment;
 
 /**
  * RecyclerView.Adapter for Skill cards.
- * Fix: unwrap Activity safely instead of casting v.getContext() to MainActivity.
+ *
+ * @author Erik-Jan Krielen rekijan.apps@gmail.com
+ * @since 3-3-2019
  */
 public class SkillListAdapter extends RecyclerView.Adapter<SkillListAdapter.SkillViewHolder> {
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Members
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    private final ArrayList<SkillModel> mSkills = new ArrayList<>();
 
-    private final ArrayList<SkillModel> skills = new ArrayList<>();
-
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Methods
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /**
+     * Adds a single skill to the list and notifies the adapter.
+     *
+     * @param skill The skill to add.
+     */
     public void add(@NonNull SkillModel skill) {
-        skills.add(skill);
-        notifyItemInserted(skills.size() - 1);
+        mSkills.add(skill);
+        notifyItemInserted(mSkills.size() - 1);
     }
 
+    /**
+     * Adds a list of skills to the existing list and notifies the adapter.
+     *
+     * @param items The skills to add.
+     */
     public void addAll(@NonNull List<SkillModel> items) {
-        int start = skills.size();
-        skills.addAll(items);
+        int start = mSkills.size();
+        mSkills.addAll(items);
         notifyItemRangeInserted(start, items.size());
     }
 
-    /** Remove a skill based on position */
+    /**
+     * Removes a skill from the list at a specific position and notifies the adapter.
+     *
+     * @param position The index of the skill to remove.
+     */
     public void remove(int position) {
-        if (position >= 0 && position < skills.size()) {
-            skills.remove(position);
+        if (position >= 0 && position < mSkills.size()) {
+            mSkills.remove(position);
             notifyItemRemoved(position);
         }
     }
 
-    /** Remove based on the skill given */
+    /**
+     * Removes a specific skill from the list and notifies the adapter.
+     *
+     * @param skill The skill object to remove.
+     */
     public void remove(@NonNull SkillModel skill) {
-        int idx = skills.indexOf(skill);
-        if (idx >= 0) remove(idx);
+        int idx = mSkills.indexOf(skill);
+        if (idx >= 0) {
+            remove(idx);
+        }
     }
 
-    public ArrayList<SkillModel> getList() {
-        return skills;
+    /**
+     * Clears all skills from the list and notifies the adapter.
+     */
+    public void clear() {
+        int size = mSkills.size();
+        if (size > 0) {
+            mSkills.clear();
+            notifyItemRangeRemoved(0, size);
+        }
+    }
+
+    /**
+     * Returns the current list of skills.
+     *
+     * @return An ArrayList of SkillModel.
+     */
+    public ArrayList<SkillModel> getSkills() {
+        return mSkills;
+    }
+
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Override methods
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    @Override
+    public int getItemCount() {
+        return mSkills.size();
+    }
+
+    @NonNull
+    @Override
+    public SkillViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+        View v = LayoutInflater.from(parent.getContext())
+                .inflate(R.layout.card_skill, parent, false);
+        return new SkillViewHolder(v);
     }
 
     @Override
-    public int getItemCount() {
-        return skills.size();
+    public void onBindViewHolder(@NonNull final SkillViewHolder holder, final int position) {
+        final SkillModel skill = mSkills.get(position);
+        holder.skillNameTextView.setText(skill.getName());
+
+        holder.rollPartyButton.setOnClickListener(view -> {
+            MainActivity activity = findMainActivity(view.getContext());
+            if (activity == null) {
+                return;
+            }
+
+            activity.replaceFragment(ResultFragment.newInstance(skill.getName()));
+
+            String title = activity.getResources().getBoolean(R.bool.isTablet)
+                    ? activity.getString(R.string.title_tablet, skill.getName())
+                    : skill.getName();
+            activity.setActionBarTitle(title);
+        });
     }
 
-    /* ===== ViewHolder ===== */
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Public helpers
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /** ViewHolder for skill cards. */
     public static class SkillViewHolder extends RecyclerView.ViewHolder {
         final CardView skillCardView;
         final TextView skillNameTextView;
@@ -76,41 +153,9 @@ public class SkillListAdapter extends RecyclerView.Adapter<SkillListAdapter.Skil
         }
     }
 
-    public void clear() {
-        skills.clear();
-        notifyDataSetChanged();
-    }
-
-    /* ====================== */
-
-    @NonNull
-    @Override
-    public SkillViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        View v = LayoutInflater.from(parent.getContext())
-                .inflate(R.layout.card_skill, parent, false);
-        return new SkillViewHolder(v);
-    }
-
-    @Override
-    public void onBindViewHolder(@NonNull final SkillViewHolder holder, final int position) {
-        final SkillModel skill = skills.get(position);
-        holder.skillNameTextView.setText(skill.getName());
-
-        holder.rollPartyButton.setOnClickListener(view -> {
-            MainActivity activity = findMainActivity(view.getContext());
-            if (activity == null) return; // not hosted by MainActivity (preview/dialog/etc.)
-
-            // Navigate
-            activity.replaceFragment(ResultFragment.newInstance(skill.getName()));
-
-            // Update title (tablet vs phone)
-            String title = activity.getResources().getBoolean(R.bool.isTablet)
-                    ? activity.getString(R.string.title_tablet, skill.getName())
-                    : skill.getName();
-            activity.setActionBarTitle(title);
-        });
-    }
-
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Private helpers
+    ////////////////////////////////////////////////////////////////////////////////////////////////
     /** Walk ContextWrappers to find the hosting MainActivity safely. */
     private static MainActivity findMainActivity(Context context) {
         while (context instanceof ContextWrapper) {

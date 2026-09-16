@@ -29,22 +29,37 @@ import nl.rekijan.pathfindersecretroller.ui.adapter.DetailedSkillAdapter;
 /**
  * Screen for a Player: fills in their character (name + skills), then
  * uploads it to Firestore under sessions/{code}/players/{uid} so the GM
- * can load it. The character data itself is also saved locally, so it
- * survives between sessions without needing to be re-typed.
+ * can load it.
+ *
+ * @author Erik-Jan Krielen rekijan.apps@gmail.com
+ * @since 16-9-2026
  */
 public class PlayerCharacterFragment extends Fragment {
-
-    private final SessionRepository sessionRepository = new SessionRepository();
-    private EditText sessionCodeEditText;
-    private EditText playerNameEditText;
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Members
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    private final SessionRepository mSessionRepository = new SessionRepository();
+    private EditText mSessionCodeEditText;
+    private EditText mPlayerNameEditText;
     private DetailedSkillAdapter mAdapter;
-    private PlayerModel myPlayer;
-    private RecyclerView skillRecyclerView;
+    private PlayerModel mMyPlayer;
+    private RecyclerView mSkillRecyclerView;
 
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Methods
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /**
+     * Creates a new instance of PlayerCharacterFragment.
+     *
+     * @return A new instance of PlayerCharacterFragment.
+     */
     public static PlayerCharacterFragment newInstance() {
         return new PlayerCharacterFragment();
     }
 
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Override methods
+    ////////////////////////////////////////////////////////////////////////////////////////////////
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
@@ -52,27 +67,23 @@ public class PlayerCharacterFragment extends Fragment {
         View view = inflater.inflate(R.layout.fragment_player_join, container, false);
         AppExtension app = (AppExtension) requireActivity().getApplicationContext();
 
-        sessionCodeEditText = view.findViewById(R.id.session_code_editText);
-        playerNameEditText = view.findViewById(R.id.player_name_editText);
+        mSessionCodeEditText = view.findViewById(R.id.session_code_editText);
+        mPlayerNameEditText = view.findViewById(R.id.player_name_editText);
 
-        myPlayer = loadOrCreateMyPlayer(app);
-        playerNameEditText.setText(myPlayer.getName());
+        mMyPlayer = loadOrCreateMyPlayer(app);
+        mPlayerNameEditText.setText(mMyPlayer.getName());
 
-        mAdapter = new DetailedSkillAdapter(app, position -> {
-            myPlayer.getSkillModels().remove(position);
-            mAdapter.notifyDataSetChanged();
-        });
-        mAdapter.setList(myPlayer.getSkillModels());
+        mAdapter = new DetailedSkillAdapter(app, position -> mAdapter.removeSkill(position));
+        mAdapter.setSkills(mMyPlayer.getSkillModels());
 
-        skillRecyclerView = view.findViewById(R.id.detailed_skill_recyclerView);
-        skillRecyclerView.setHasFixedSize(true);
-        skillRecyclerView.setLayoutManager(new LinearLayoutManager(getActivity()));
-        skillRecyclerView.setAdapter(mAdapter);
+        mSkillRecyclerView = view.findViewById(R.id.detailed_skill_recyclerView);
+        mSkillRecyclerView.setHasFixedSize(true);
+        mSkillRecyclerView.setLayoutManager(new LinearLayoutManager(getActivity()));
+        mSkillRecyclerView.setAdapter(mAdapter);
 
         view.findViewById(R.id.add_skill_button).setOnClickListener(v -> {
-            myPlayer.getSkillModels().add(new SkillModel(""));
-            mAdapter.notifyDataSetChanged();
-            skillRecyclerView.smoothScrollToPosition(mAdapter.getItemCount() - 1);
+            mAdapter.addSkill(new SkillModel(""));
+            mSkillRecyclerView.smoothScrollToPosition(mAdapter.getItemCount() - 1);
         });
 
         view.findViewById(R.id.button_send_to_gm).setOnClickListener(v -> sendToGm(app));
@@ -80,6 +91,9 @@ public class PlayerCharacterFragment extends Fragment {
         return view;
     }
 
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Private helpers
+    ////////////////////////////////////////////////////////////////////////////////////////////////
     /**
      * Loads the player's previously saved character, or creates a fresh one
      * based on the app's default skill list (same skills the GM tracks).
@@ -91,16 +105,21 @@ public class PlayerCharacterFragment extends Fragment {
         }
         PlayerModel fresh = new PlayerModel("");
         ArrayList<SkillModel> skills = new ArrayList<>();
-        for (SkillModel defaultSkill : app.getSkillAdapter().getList()) {
+        for (SkillModel defaultSkill : app.getSkillAdapter().getSkills()) {
             skills.add(new SkillModel(defaultSkill.getName()));
         }
         fresh.setSkillModels(skills);
         return fresh;
     }
 
+    /**
+     * Saves the local player profile and uploads it to the GM's session.
+     *
+     * @param app The application context.
+     */
     private void sendToGm(AppExtension app) {
-        String sessionCode = sessionCodeEditText.getText().toString().trim();
-        String name = playerNameEditText.getText().toString().trim();
+        String sessionCode = mSessionCodeEditText.getText().toString().trim();
+        String name = mPlayerNameEditText.getText().toString().trim();
 
         if (TextUtils.isEmpty(sessionCode)) {
             Toast.makeText(app, R.string.error_missing_session_code, Toast.LENGTH_LONG).show();
@@ -117,12 +136,12 @@ public class PlayerCharacterFragment extends Fragment {
             return;
         }
 
-        myPlayer.setName(name);
-        app.saveMyPlayer(myPlayer);
+        mMyPlayer.setName(name);
+        app.saveMyPlayer(mMyPlayer);
 
         Toast.makeText(app, R.string.status_sending_to_gm, Toast.LENGTH_SHORT).show();
 
-        sessionRepository.savePlayerToSession(sessionCode, currentUser.getUid(), myPlayer, new SessionRepository.SaveCallback() {
+        mSessionRepository.savePlayer(sessionCode, currentUser.getUid(), mMyPlayer, new SessionRepository.SaveCallback() {
             @Override
             public void onSuccess() {
                 Toast.makeText(app, R.string.status_send_success, Toast.LENGTH_LONG).show();

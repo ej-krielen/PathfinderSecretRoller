@@ -8,6 +8,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.cardview.widget.CardView;
+import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.RecyclerView;
 
 import java.util.ArrayList;
@@ -18,84 +19,134 @@ import nl.rekijan.pathfindersecretroller.R;
 import nl.rekijan.pathfindersecretroller.models.SkillModel;
 
 /**
- * Adapter for editing skills. Clicks are reported via Listener so navigation
- * happens in the Activity/Fragment (no context casting).
+ * Adapter for viewing and selecting skills from the master list to edit them.
+ *
+ * @author Erik-Jan Krielen rekijan.apps@gmail.com
+ * @since 3-3-2019
  */
 public class SkillEditAdapter extends RecyclerView.Adapter<SkillEditAdapter.SkillViewHolder> {
-
-    /**
-     * Click listener owned by the host (Activity/Fragment).
-     */
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Members
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /** Callback for when a skill edit button is clicked. */
     public interface Listener {
-        void onEditSkillClicked (@NonNull SkillModel skill, int position);
+        void onEditSkillClicked(@NonNull SkillModel skill, int position);
     }
 
-    private final Listener listener;
-    private final List<SkillModel> skills;
+    private final Listener mListener;
+    private final List<SkillModel> mSkills;
+
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Constructor
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /**
+     * Convenience constructor that pulls the skill list from AppExtension.
+     *
+     * @param app      The application context.
+     * @param listener The listener for edit clicks.
+     */
+    public SkillEditAdapter(@NonNull AppExtension app, @NonNull Listener listener) {
+        this(app.getSkillAdapter().getSkills(), listener);
+    }
 
     /**
-     * Convenience ctor to keep your existing AppExtension usage.
+     * Main constructor for SkillEditAdapter.
+     *
+     * @param skills   The list of skills to display.
+     * @param listener The listener for edit clicks.
      */
-    public SkillEditAdapter (@NonNull AppExtension app, @NonNull Listener listener) {
-        this(app.getSkillAdapter().getList(), listener);
+    public SkillEditAdapter(@NonNull List<SkillModel> skills, @NonNull Listener listener) {
+        this.mSkills = new ArrayList<>(skills);
+        this.mListener = listener;
     }
 
-    public SkillEditAdapter (@NonNull List<SkillModel> skills, @NonNull Listener listener) {
-        // Keep a mutable list internally so setList() can replace items.
-        this.skills = new ArrayList<>(skills);
-        this.listener = listener;
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Methods
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /**
+     * Returns the current list of skills.
+     *
+     * @return The list of SkillModel objects.
+     */
+    public List<SkillModel> getSkills() {
+        return mSkills;
     }
 
-    public List<SkillModel> getList () {
-        return skills;
+    /**
+     * Updates the skill list using DiffUtil for better performance and animations.
+     *
+     * @param newSkills The new list of skills.
+     */
+    public void setSkills(@NonNull List<SkillModel> newSkills) {
+        DiffUtil.DiffResult diffResult = DiffUtil.calculateDiff(new DiffUtil.Callback() {
+            @Override
+            public int getOldListSize() {
+                return mSkills.size();
+            }
+
+            @Override
+            public int getNewListSize() {
+                return newSkills.size();
+            }
+
+            @Override
+            public boolean areItemsTheSame(int oldItemPosition, int newItemPosition) {
+                return mSkills.get(oldItemPosition).getName().equals(newSkills.get(newItemPosition).getName());
+            }
+
+            @Override
+            public boolean areContentsTheSame(int oldItemPosition, int newItemPosition) {
+                return mSkills.get(oldItemPosition).getName().equals(newSkills.get(newItemPosition).getName());
+            }
+        });
+        mSkills.clear();
+        mSkills.addAll(newSkills);
+        diffResult.dispatchUpdatesTo(this);
     }
 
-    public void setList (@NonNull List<SkillModel> list) {
-        skills.clear();
-        skills.addAll(list);
-        notifyDataSetChanged();
-    }
-
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Override methods
+    ////////////////////////////////////////////////////////////////////////////////////////////////
     @Override
-    public int getItemCount () {
-        return skills.size();
+    public int getItemCount() {
+        return mSkills.size();
     }
-
-    /* ViewHolder region */
-    public static class SkillViewHolder extends RecyclerView.ViewHolder {
-        final CardView skillCardView;
-        final TextView skillNameTextView;
-        final Button editSkillButton;
-
-        SkillViewHolder (@NonNull View itemView) {
-            super(itemView);
-            skillCardView = itemView.findViewById(R.id.skill_edit_cardView);
-            skillNameTextView = itemView.findViewById(R.id.skill_name_edit_textView);
-            editSkillButton = itemView.findViewById(R.id.edit_skill_button);
-        }
-    }
-    /* End of ViewHolder region */
 
     @NonNull
     @Override
-    public SkillViewHolder onCreateViewHolder (@NonNull ViewGroup parent, int viewType) {
+    public SkillViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         View v = LayoutInflater.from(parent.getContext()).inflate(R.layout.card_skill_edit, parent, false);
         return new SkillViewHolder(v);
     }
 
     @Override
-    public void onBindViewHolder (@NonNull SkillViewHolder holder, int position) {
-        // Bind current data
-        SkillModel skill = skills.get(position);
+    public void onBindViewHolder(@NonNull SkillViewHolder holder, int position) {
+        SkillModel skill = mSkills.get(position);
         holder.skillNameTextView.setText(skill.getName());
 
-        // Click handler uses live adapter position to avoid stale captures
         holder.editSkillButton.setOnClickListener(v -> {
             int pos = holder.getBindingAdapterPosition();
             if (pos == RecyclerView.NO_POSITION) {
                 return;
             }
-            listener.onEditSkillClicked(skills.get(pos), pos);
+            mListener.onEditSkillClicked(mSkills.get(pos), pos);
         });
+    }
+
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Public helpers
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /** ViewHolder for skill edit rows. */
+    public static class SkillViewHolder extends RecyclerView.ViewHolder {
+        final CardView skillCardView;
+        final TextView skillNameTextView;
+        final Button editSkillButton;
+
+        SkillViewHolder(@NonNull View itemView) {
+            super(itemView);
+            skillCardView = itemView.findViewById(R.id.skill_edit_cardView);
+            skillNameTextView = itemView.findViewById(R.id.skill_name_edit_textView);
+            editSkillButton = itemView.findViewById(R.id.edit_skill_button);
+        }
     }
 }

@@ -4,40 +4,20 @@ import android.os.Parcel;
 import android.os.Parcelable;
 
 import com.google.firebase.firestore.Exclude;
+import com.google.gson.annotations.SerializedName;
 
 import java.util.ArrayList;
 
 /**
- * Model for a Player
+ * Data model representing a player, their roll results, and their skill proficiencies.
  *
- * @author Erik-Jan Krielen ej.krielen@gmail.com
+ * @author Erik-Jan Krielen rekijan.apps@gmail.com
  * @since 3-3-2019
  */
 public class PlayerModel implements Parcelable {
-
-    private String name;
-    private String success;
-    private int result;
-    private int diceRoll;
-    private ArrayList<SkillModel> skillModels = new ArrayList<>();
-
-    // Constructors
-    public PlayerModel(String name) {
-        this.name = name;
-        success = "";
-    }
-
-    public PlayerModel() {
-        // Required for Firestore
-    }
-
-    protected PlayerModel(Parcel in) {
-        name = in.readString();
-        success = in.readString();
-        result = in.readInt();
-        diceRoll = in.readInt();
-    }
-
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Constants
+    ////////////////////////////////////////////////////////////////////////////////////////////////
     public static final Creator<PlayerModel> CREATOR = new Creator<PlayerModel>() {
         @Override
         public PlayerModel createFromParcel(Parcel in) {
@@ -50,19 +30,60 @@ public class PlayerModel implements Parcelable {
         }
     };
 
-    @Override
-    public int describeContents() {
-        return 0;
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Members
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    @SerializedName("name")
+    private String name;
+
+    @SerializedName("success")
+    private String outcome;
+
+    @SerializedName("result")
+    private int checkResult;
+
+    @SerializedName("diceRoll")
+    private int naturalRoll;
+
+    @SerializedName("skillModels")
+    private ArrayList<SkillModel> skillModels = new ArrayList<>();
+
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Constructor
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /**
+     * Required empty constructor for Firestore.
+     */
+    public PlayerModel() {
+        // Required for Firestore
     }
 
-    @Override
-    public void writeToParcel(Parcel parcel, int i) {
-        parcel.writeString(name);
-        parcel.writeString(success);
-        parcel.writeInt(result);
-        parcel.writeInt(diceRoll);
+    /**
+     * Creates a new PlayerModel with the specified name.
+     *
+     * @param name The name of the player.
+     */
+    public PlayerModel(String name) {
+        this.name = name;
+        this.outcome = "";
     }
 
+    /**
+     * Constructor used by Parcelable to recreate the model from a Parcel.
+     *
+     * @param in The Parcel containing the model data.
+     */
+    protected PlayerModel(Parcel in) {
+        name = in.readString();
+        outcome = in.readString();
+        checkResult = in.readInt();
+        naturalRoll = in.readInt();
+        skillModels = in.createTypedArrayList(SkillModel.CREATOR);
+    }
+
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Methods
+    ////////////////////////////////////////////////////////////////////////////////////////////////
     public String getName() {
         return name;
     }
@@ -71,31 +92,43 @@ public class PlayerModel implements Parcelable {
         this.name = name;
     }
 
+    /**
+     * Gets the degree of success for the player's last roll.
+     * This value is calculated locally and not persisted to Firestore.
+     */
     @Exclude
-    public String getSuccess() {
-        return success;
+    public String getOutcome() {
+        return outcome;
     }
 
-    public void setSuccess(String success) {
-        this.success = success;
+    public void setOutcome(String outcome) {
+        this.outcome = outcome;
     }
 
+    /**
+     * Gets the total result of the player's last roll (die + modifiers).
+     * This value is calculated locally and not persisted to Firestore.
+     */
     @Exclude
-    public int getResult() {
-        return result;
+    public int getCheckResult() {
+        return checkResult;
     }
 
-    public void setResult(int result) {
-        this.result = result;
+    public void setCheckResult(int checkResult) {
+        this.checkResult = checkResult;
     }
 
+    /**
+     * Gets the natural die roll value (d20).
+     * This value is calculated locally and not persisted to Firestore.
+     */
     @Exclude
-    public int getDiceRoll() {
-        return diceRoll;
+    public int getNaturalRoll() {
+        return naturalRoll;
     }
 
-    public void setDiceRoll(int diceRoll) {
-        this.diceRoll = diceRoll;
+    public void setNaturalRoll(int naturalRoll) {
+        this.naturalRoll = naturalRoll;
     }
 
     public ArrayList<SkillModel> getSkillModels() {
@@ -104,5 +137,22 @@ public class PlayerModel implements Parcelable {
 
     public void setSkillModels(ArrayList<SkillModel> skillModels) {
         this.skillModels = skillModels;
+    }
+
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Override methods
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    @Override
+    public int describeContents() {
+        return 0;
+    }
+
+    @Override
+    public void writeToParcel(Parcel parcel, int i) {
+        parcel.writeString(name);
+        parcel.writeString(outcome);
+        parcel.writeInt(checkResult);
+        parcel.writeInt(naturalRoll);
+        parcel.writeTypedList(skillModels);
     }
 }

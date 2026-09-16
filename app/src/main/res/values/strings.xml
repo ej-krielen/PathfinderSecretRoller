@@ -81,7 +81,6 @@
     <string name="default_skill_religion">Religion</string>
     <string name="default_skill_society">Society</string>
     <string name="default_skill_stealth">Stealth</string>
-    <string name="default_skill_lore">Lore</string>
 
     <!-- ===== Common dialog strings ===== -->
     <string name="dialog_ok">OK</string>
