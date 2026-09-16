@@ -1,13 +1,19 @@
 package nl.rekijan.pathfindersecretroller.ui.adapter;
 
-import android.support.annotation.NonNull;
-import android.support.v7.widget.CardView;
-import android.support.v7.widget.RecyclerView;
+import static nl.rekijan.pathfindersecretroller.utilities.ContextUtils.findActivity;
+
+import android.app.Activity;
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.annotation.NonNull;
+import androidx.cardview.widget.CardView;
+import androidx.recyclerview.widget.RecyclerView;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -35,11 +41,12 @@ public class PlayerAdapter extends RecyclerView.Adapter<PlayerAdapter.SkillViewH
         this.players.addAll(players);
     }
 
-    /**
-     * Remove a player based on position
-     *
-     * @param position
-     */
+    /** Remove all players, e.g. right before loading a fresh session. */
+    public void clear() {
+        players.clear();
+        notifyDataSetChanged();
+    }
+
     public void remove(int position) {
         if (players.size() > position) {
             players.remove(position);
@@ -47,11 +54,6 @@ public class PlayerAdapter extends RecyclerView.Adapter<PlayerAdapter.SkillViewH
         notifyDataSetChanged();
     }
 
-    /**
-     * Remove based on the player given
-     *
-     * @param player
-     */
     public void remove(PlayerModel player) {
         for (int i = 0; i < players.size(); i++) {
             if (players.get(i) == player) {
@@ -93,14 +95,26 @@ public class PlayerAdapter extends RecyclerView.Adapter<PlayerAdapter.SkillViewH
 
     @Override
     public void onBindViewHolder(@NonNull PlayerAdapter.SkillViewHolder holder, final int position) {
-
         final PlayerModel player = players.get(position);
         holder.playerNameTextView.setText(player.getName());
-        holder.editPlayerButton.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                MainActivity activity = (MainActivity) view.getContext();
-                activity.replaceFragment(EditPlayerFragment.newInstance(position));
+
+        holder.editPlayerButton.setOnClickListener(v -> {
+            Activity activity = findActivity(v.getContext());
+            if (!(activity instanceof MainActivity)) {
+                Log.w("PlayerAdapter", "Host activity is not MainActivity: " +
+                        (activity == null ? "null" : activity.getClass().getSimpleName()));
+                return;
+            }
+
+            AppExtension app = (AppExtension) activity.getApplicationContext();
+            if (app.getCurrentSessionCode() != null) {
+                Toast.makeText(app, R.string.error_edit_player_during_session, Toast.LENGTH_LONG).show();
+                return;
+            }
+
+            int pos = holder.getBindingAdapterPosition();
+            if (pos != RecyclerView.NO_POSITION) {
+                ((MainActivity) activity).replaceFragment(EditPlayerFragment.newInstance(pos));
             }
         });
     }

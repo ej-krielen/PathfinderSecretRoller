@@ -22,6 +22,10 @@ public class SkillModel implements Parcelable {
         modifier = 0;
     }
 
+    public SkillModel() {
+        // Required for Firestore
+    }
+
     protected SkillModel(Parcel in) {
         name = in.readString();
         modifier = in.readInt();

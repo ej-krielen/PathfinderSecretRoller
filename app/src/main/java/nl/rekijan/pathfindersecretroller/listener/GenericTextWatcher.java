@@ -37,7 +37,13 @@ public class GenericTextWatcher implements TextWatcher {
         String text = s.toString();
         switch (view.getId()) {
             case R.id.skill_modifier_editText:
-                skill.setModifier(TextUtils.isEmpty(text) ? 0 : Integer.parseInt(text));
+                if (!text.equals("-")) {
+                    skill.setModifier(TextUtils.isEmpty(text) ? 0 : Integer.parseInt(text));
+                }
+                break;
+            case R.id.skill_name_editText:
+                skill.setName(text);
+                break;
         }
     }
 }

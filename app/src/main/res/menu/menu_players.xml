@@ -3,8 +3,20 @@
     xmlns:tools="http://schemas.android.com/tools"
     tools:context="com.rekijan.pathfindersecretroller.MainActivity">
     <item
+        android:id="@+id/menu_action_start_session"
+        android:title="@string/menu_action_start_session"
+        app:showAsAction="ifRoom" />
+    <item
+        android:id="@+id/menu_action_reconnect_session"
+        android:title="@string/menu_action_reconnect_session"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/menu_action_stop_session"
+        android:title="@string/menu_action_stop_session"
+        app:showAsAction="never" />
+    <item
         android:id="@+id/menu_action_add_player"
         android:orderInCategory="2"
         android:title="@string/menu_title_add_player"
-        app:showAsAction="ifRoom" />
+        app:showAsAction="never" />
 </menu>

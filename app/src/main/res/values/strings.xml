@@ -1,12 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <!--App strings-->
+    <!-- ===== App ===== -->
     <string name="app_name">Pathfinder Secret Roller</string>
     <string name="splash_title">Pathfinder Secret\nRoller</string>
+    <string name="splash_site">More apps at\nwww.rekijan.nl</string>
     <string name="title_activity_main">Secret Roller</string>
     <string name="title_tablet">Secret Roller: %1$s</string>
 
-    <!--Menu strings-->
+    <!-- ===== Menus ===== -->
     <string name="menu_title_manage_players">Manage Players</string>
     <string name="menu_title_add_player">Add Player</string>
     <string name="menu_title_save_player">Save Player</string>
@@ -17,8 +19,59 @@
     <string name="menu_title_manage_skills">Manage Skills</string>
     <string name="menu_title_reroll">Reroll</string>
     <string name="menu_title_about">About</string>
+    <string name="action_privacy">Privacy Policy</string>
+    <string name="action_tip">Tip the dev</string>
 
-    <!--Default skills-->
+    <!-- ===== Choose role ===== -->
+    <string name="role_choice_gm">I am the GM</string>
+    <string name="role_choice_player">I am a Player</string>
+
+    <!-- ===== Connection ===== -->
+    <string name="menu_action_start_session">Start session</string>
+    <string name="dialog_session_started_title">Session code</string>
+    <string name="dialog_session_started_message">Share this code with your players:\n\n%1$s</string>
+    <string name="status_starting_session">Starting session…</string>
+    <string name="status_session_start_failed">Couldn\'t start session, please try again</string>
+
+    <string name="status_session_active">Session active: %1$s</string>
+    <string name="status_session_none">Standalone mode (no active session)</string>
+    <string name="menu_action_stop_session">Stop session</string>
+    <string name="status_session_stopped">Session stopped</string>
+    <string name="button_copy_code">Copy code</string>
+    <string name="button_share_code">Share</string>
+    <string name="status_code_copied">Code copied to clipboard</string>
+    <string name="share_session_code_text">%1$s</string>
+
+    <string name="error_add_player_during_session">Can\'t add a player manually while a session is active</string>
+    <string name="error_edit_player_during_session">Can\'t edit a player manually while a session is active</string>
+    <string name="error_manage_skills_during_session">Can\'t modify skills while a session is active</string>
+
+    <!-- ===== Player connect ===== -->
+    <string name="label_session_code">Session code:</string>
+    <string name="hint_session_code">Ask your GM for his session code</string>
+    <string name="label_player_name">Character name:</string>
+    <string name="hint_player_name">Enter name of the character</string>
+    <string name="button_send_to_gm">Send to GM</string>
+    <string name="error_missing_session_code">Enter a session code</string>
+    <string name="error_missing_player_name">Enter a character name</string>
+    <string name="status_sending_to_gm">Sending…</string>
+    <string name="status_send_success">Sent! The GM can see your character now.</string>
+    <string name="status_send_failure">Couldn\'t send, please check the session code and try again.</string>
+    <string name="error_not_signed_in">Still connecting, please try again in a moment.</string>
+    <string name="dialog_delete_message_skill_character">Are you sure you want to remove \u201c%1$s\u201d from your character? There is no recovery.</string>
+
+    <!-- ===== GM screen ===== -->
+    <string name="menu_action_reconnect_session">Reconnect session</string>
+    <string name="dialog_reconnect_session_title">Reconnect to session</string>
+    <string name="status_connecting_session">Connecting…</string>
+    <string name="status_session_connect_failed">Couldn\'t connect, please check the code and try again</string>
+
+    <!-- ===== Switch role ===== -->
+    <string name="menu_action_switch_role">Switch role</string>
+    <string name="dialog_switch_role_title">Switch role?</string>
+    <string name="dialog_switch_role_message">You\'ll be asked to choose GM or Player again.</string>
+
+    <!-- ===== GM screen ===== -->
     <string name="default_skill_perception">Perception</string>
     <string name="default_skill_arcana">Arcana</string>
     <string name="default_skill_crafting">Crafting</string>
@@ -30,7 +83,7 @@
     <string name="default_skill_stealth">Stealth</string>
     <string name="default_skill_lore">Lore</string>
 
-    <!--Dialog-->
+    <!-- ===== Common dialog strings ===== -->
     <string name="dialog_ok">OK</string>
     <string name="dialog_cancel">Cancel</string>
     <string name="dialog_about_info">To learn more about the app, and its developer, please visit the website.</string>
@@ -42,19 +95,20 @@
     <string name="dialog_delete_message_player">Are you sure you want to delete this player? There is no recovery. It will also permanently remove all skill information.</string>
     <string name="dialog_about_confirm_deletion">Confirm deletion</string>
 
-    <!--Buttons-->
+    <!-- ===== Buttons ===== -->
     <string name="button_edit">Edit</string>
     <string name="skill_roll_party">Roll for party</string>
     <string name="pick_dc_button">Pick DC</string>
     <string name="calculate_dc_button">Calculate</string>
+    <string name="button_add_skill">Add skill</string>
 
-    <!--Errors-->
+    <!-- ===== Errors ===== -->
     <string name="error_name_not_unique">Name was not saved: Name was not unique or was empty</string>
 
-    <!--Labels-->
+    <!-- ===== Labels / text ===== -->
     <string name="dc_text_label">Input DC number to check for degrees of success</string>
 
-    <!--Results-->
+    <!-- ===== Results ===== -->
     <string name="result_natural_one">Critical failure (natural 1)</string>
     <string name="result_natural_twenty">Critical success (natural 20)</string>
     <string name="result_critical_success">Critical success</string>
@@ -62,26 +116,67 @@
     <string name="result_failed">Failed</string>
     <string name="result_critical_fail">Critical fail</string>
     <string name="result_label_proficiency">Proficiency:\u0020</string>
-    <string name="result_label_modifier">Mod: +</string>
+    <string name="result_label_modifier">Mod: </string>
     <string name="result_label_dice_roll">Dice roll:\u0020</string>
     <string name="result_label_check_result">Check result:\u0020</string>
     <string name="result_label_outcome">Outcome:\u0020</string>
 
-    <!--Dialog DC picker-->
-    <string name="dc_picker_dialog_title">Pick a level and difficulty</string>
+    <!-- ===== DC Picker (single, deduped set) ===== -->
+    <string name="dc_picker_dialog_title">Pick Difficulty Class</string>
+
+    <!-- Modes -->
+    <string name="dc_mode_level">By Level</string>
+    <string name="dc_mode_simple">Simple DC</string>
+    <string name="dc_mode_spell">Spell Rank</string>
+
+    <!-- Inputs / labels -->
     <string name="dc_picker_label_level">Level</string>
     <string name="dc_picker_label_difficulty">Difficulty</string>
-    <string name="dc_picker_label_result">Result:\u0020</string>
-    <string name="dc_picker_label_easy">Easy</string>
-    <string name="dc_picker_label_medium">Medium</string>
-    <string name="dc_picker_label_hard">Hard</string>
-    <string name="dc_picker_label_incredible">Incredible</string>
-    <string name="dc_picker_label_ultimate">Ultimate</string>
+    <string name="dc_picker_label_simple_rank">Proficiency Rank</string>
+    <string name="dc_picker_label_spell_rank">Spell Rank</string>
+    <string name="dc_picker_label_rarity">Rarity / adj.</string>
+    <string name="dc_picker_label_result">Result:</string>
 
-    <!--Skill proficiencies-->
+    <!-- Difficulty labels (order must match DC_ADJ table) -->
+    <string name="dc_picker_label_ieasy">Incredibly Easy</string>
+    <string name="dc_picker_label_veasy">Very Easy</string>
+    <string name="dc_picker_label_easy">Easy</string>
+    <string name="dc_picker_label_normal">Normal</string>
+    <string name="dc_picker_label_hard">Hard</string>
+    <string name="dc_picker_label_vhard">Very Hard</string>
+    <string name="dc_picker_label_ihard">Incredibly Hard</string>
+
+    <!-- Ranks (for Simple DCs and general use) -->
     <string name="proficiency_untrained">Untrained</string>
     <string name="proficiency_trained">Trained</string>
     <string name="proficiency_expert">Expert</string>
     <string name="proficiency_master">Master</string>
     <string name="proficiency_legendary">Legendary</string>
+
+    <!-- Optional separate “rank_” aliases if you use them elsewhere -->
+    <string name="rank_untrained">Untrained</string>
+    <string name="rank_trained">Trained</string>
+    <string name="rank_expert">Expert</string>
+    <string name="rank_master">Master</string>
+    <string name="rank_legendary">Legendary</string>
+    <string name="rank_n">Rank %1$d</string>
+
+    <!-- Rarity (for Spell DC adjustments) -->
+    <string name="rarity_common">Common</string>
+    <string name="rarity_uncommon">Uncommon</string>
+    <string name="rarity_rare">Rare</string>
+    <string name="rarity_unique">Unique</string>
+
+    <!-- ===== Privacy / Tip dialogs ===== -->
+    <string name="dialog_privacy_info">This app does not collect or share any of your data. See our website for more info.</string>
+    <string name="dialog_privacy_info_title">Privacy Policy</string>
+    <string name="dialog_privacy_ok">Go to website</string>
+
+    <string name="tip_dialog_title">Tip the developer</string>
+    <string name="tip_dialog_select">Select your amount\n \nAmount is before taxes, total price in your currency is displayed next to it.</string>
+    <string name="tip_dialog_five">€5,-</string>
+    <string name="tip_dialog_ten">€10,-</string>
+    <!-- TODO: Remove or change this placeholder text -->
+    <string name="hello_blank_fragment">Hello blank fragment</string>
+
 </resources>

@@ -3,6 +3,8 @@ package nl.rekijan.pathfindersecretroller.models;
 import android.os.Parcel;
 import android.os.Parcelable;
 
+import com.google.firebase.firestore.Exclude;
+
 import java.util.ArrayList;
 
 /**
@@ -23,6 +25,10 @@ public class PlayerModel implements Parcelable {
     public PlayerModel(String name) {
         this.name = name;
         success = "";
+    }
+
+    public PlayerModel() {
+        // Required for Firestore
     }
 
     protected PlayerModel(Parcel in) {
@@ -65,6 +71,7 @@ public class PlayerModel implements Parcelable {
         this.name = name;
     }
 
+    @Exclude
     public String getSuccess() {
         return success;
     }
@@ -73,6 +80,7 @@ public class PlayerModel implements Parcelable {
         this.success = success;
     }
 
+    @Exclude
     public int getResult() {
         return result;
     }
@@ -81,6 +89,7 @@ public class PlayerModel implements Parcelable {
         this.result = result;
     }
 
+    @Exclude
     public int getDiceRoll() {
         return diceRoll;
     }

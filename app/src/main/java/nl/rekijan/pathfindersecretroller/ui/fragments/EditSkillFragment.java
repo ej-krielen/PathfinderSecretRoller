@@ -1,11 +1,10 @@
 package nl.rekijan.pathfindersecretroller.ui.fragments;
 
+import static nl.rekijan.pathfindersecretroller.AppConstants.SKILL_MODEL_POSITION;
+
 import android.app.AlertDialog;
 import android.content.DialogInterface;
 import android.os.Bundle;
-import android.support.annotation.NonNull;
-import android.support.annotation.Nullable;
-import android.support.v4.app.Fragment;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuInflater;
@@ -15,14 +14,16 @@ import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.Toast;
 
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.fragment.app.Fragment;
+
 import nl.rekijan.pathfindersecretroller.AppExtension;
 import nl.rekijan.pathfindersecretroller.MainActivity;
 import nl.rekijan.pathfindersecretroller.R;
 import nl.rekijan.pathfindersecretroller.models.PlayerModel;
 import nl.rekijan.pathfindersecretroller.models.SkillModel;
-import nl.rekijan.pathfindersecretroller.utilities.CommonUtil;
-
-import static nl.rekijan.pathfindersecretroller.AppConstants.SKILL_MODEL_POSITION;
+import nl.rekijan.pathfindersecretroller.utilities.CommonUtils;
 
 /**
  * Class to handle the editing of a SkillModel
@@ -85,11 +86,13 @@ public class EditSkillFragment extends Fragment {
         }
     }
 
-    /**
-     * <p>Before actually removing show a confirmation dialog</p>
-     * calls {@link #deleteSkill()}
-     */
     private void deleteSkillConfirm() {
+        AppExtension app = (AppExtension) requireActivity().getApplicationContext();
+        if (app.getCurrentSessionCode() != null) {
+            Toast.makeText(app, R.string.error_manage_skills_during_session, Toast.LENGTH_LONG).show();
+            return;
+        }
+
         AlertDialog.Builder builder = new AlertDialog.Builder(getActivity(), R.style.AlertDialogStyle);
         builder.setMessage(this.getString(R.string.dialog_delete_message_skill))
                 .setTitle(this.getString(R.string.dialog_delete_title_skill));
@@ -109,14 +112,27 @@ public class EditSkillFragment extends Fragment {
     }
 
     /**
-     * <p>Removes the skill from the app and all its players</p>
+     * <p>Removes the skill from the app and all its players, matching by name
+     * (not position) so this stays correct even for players whose skill list
+     * has diverged from the master list, e.g. via player-added skills.</p>
      * <p>Then close this activity</p>
      * called by {@link #deleteSkillConfirm()} ()} ()}
      */
     private void deleteSkill() {
         AppExtension app = (AppExtension) requireActivity().getApplicationContext();
+        String skillName = app.getSkillAdapter().getList().get(position).getName();
+
         for (PlayerModel p : app.getPlayerAdapter().getList()) {
-            p.getSkillModels().remove(position);
+            SkillModel toRemove = null;
+            for (SkillModel s : p.getSkillModels()) {
+                if (s.getName().equals(skillName)) {
+                    toRemove = s;
+                    break;
+                }
+            }
+            if (toRemove != null) {
+                p.getSkillModels().remove(toRemove);
+            }
         }
         app.getSkillAdapter().remove(position);
         MainActivity activity = (MainActivity) getActivity();
@@ -132,8 +148,13 @@ public class EditSkillFragment extends Fragment {
     private void saveSkillInfo() {
         AppExtension app = (AppExtension) requireActivity().getApplicationContext();
 
+        if (app.getCurrentSessionCode() != null) {
+            Toast.makeText(app, R.string.error_manage_skills_during_session, Toast.LENGTH_LONG).show();
+            return;
+        }
+
         String textFromEditText = skillNameEditText.getText().toString();
-        boolean isNameUnique = CommonUtil.getInstance().isSkillNameUnique(textFromEditText, app.getSkillAdapter().getList());
+        boolean isNameUnique = CommonUtils.getInstance().isSkillNameUnique(textFromEditText, app.getSkillAdapter().getList());
         if (isNameUnique) {
             //Update all players, to reflect the change
             String oldName = app.getSkillAdapter().getList().get(position).getName();

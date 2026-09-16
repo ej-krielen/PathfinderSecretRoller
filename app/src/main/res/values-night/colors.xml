@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Brand blues adjusted for dark -->
+    <color name="md_primary">#3949AB</color>
+    <color name="md_on_primary">#FFFFFF</color>
+    <color name="md_primary_container">#283593</color>
+
+    <!-- Actions (orange) -->
+    <color name="md_secondary">#FFB590</color>
+    <color name="md_on_secondary">#2A0F00</color>
+    <color name="md_secondary_container">#7C3C1D</color>
+
+    <!-- Surfaces / text -->
+    <color name="md_surface">#141218</color>
+    <color name="md_on_surface">#E6E1E5</color>
+    <color name="md_surface_variant">#49454F</color>
+    <color name="md_on_surface_variant">#CAC4D0</color>
+
+    <!-- Borders / dividers -->
+    <color name="md_outline">#938F99</color>
+    <color name="md_outline_variant">#49454F</color>
+
+    <!-- Backgrounds -->
+    <color name="md_background">#141218</color>
+    <color name="md_on_background">#E6E1E5</color>
+
+    <!-- Errors -->
+    <color name="md_error">#CF6679</color>
+    <color name="md_on_error">#381E1E</color>
+
+    <!-- Legacy -->
+    <color name="white">#FFFFFF</color>
+    <color name="transparent">#00FFFFFF</color>
+
+    <color name="die_default">#FF8800</color>        <!-- your orange -->
+    <color name="die_crit_success">#22C55E</color>   <!-- green -->
+    <color name="die_crit_fail">#EF4444</color>      <!-- red -->
+</resources>

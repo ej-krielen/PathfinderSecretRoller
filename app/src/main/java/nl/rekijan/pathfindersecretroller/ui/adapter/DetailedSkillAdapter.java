@@ -1,16 +1,18 @@
 package nl.rekijan.pathfindersecretroller.ui.adapter;
 
-import android.support.annotation.NonNull;
-import android.support.v7.widget.CardView;
-import android.support.v7.widget.RecyclerView;
+import android.app.AlertDialog;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.EditText;
+import android.widget.ImageButton;
 import android.widget.Spinner;
-import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+import androidx.cardview.widget.CardView;
+import androidx.recyclerview.widget.RecyclerView;
 
 import java.util.ArrayList;
 
@@ -18,23 +20,27 @@ import nl.rekijan.pathfindersecretroller.AppExtension;
 import nl.rekijan.pathfindersecretroller.R;
 import nl.rekijan.pathfindersecretroller.listener.GenericTextWatcher;
 import nl.rekijan.pathfindersecretroller.models.SkillModel;
-import nl.rekijan.pathfindersecretroller.ui.fragments.EditPlayerFragment;
 
 /**
- * Custom RecyclerView.Adapter for the SkillModel class with full details
+ * Adapter for editing a player's skills: name, proficiency, modifier.
+ * Also supports removing a skill via the Listener callback.
  *
- * @author Erik-Jan Krielen ej.krielen@gmail.com
- * @see EditPlayerFragment
- * @since 3-3-2019
+ * @see nl.rekijan.pathfindersecretroller.ui.fragments.EditPlayerFragment
  */
 public class DetailedSkillAdapter extends RecyclerView.Adapter<DetailedSkillAdapter.SkillViewHolder> {
 
+    /** Callback for removing a skill, owned by the host Fragment. */
+    public interface Listener {
+        void onDeleteSkillClicked(int position);
+    }
+
     private final AppExtension app;
-    // Field for the list of SkillModels
+    private final Listener listener;
     private ArrayList<SkillModel> skills = new ArrayList<>();
 
-    public DetailedSkillAdapter(AppExtension app) {
+    public DetailedSkillAdapter(AppExtension app, Listener listener) {
         this.app = app;
+        this.listener = listener;
     }
 
     public ArrayList<SkillModel> getList() {
@@ -53,17 +59,18 @@ public class DetailedSkillAdapter extends RecyclerView.Adapter<DetailedSkillAdap
     /* ViewHolder region */
     public static class SkillViewHolder extends RecyclerView.ViewHolder {
         CardView skillCardView;
-        TextView skillNameTextView;
+        EditText skillNameEditText;
         Spinner skillProficiencySpinner;
         EditText skillModifierEditText;
-
+        ImageButton skillDeleteButton;
 
         SkillViewHolder(View itemView) {
             super(itemView);
-            skillCardView = itemView.findViewById(R.id.detailed_skill_recyclerView);
-            skillNameTextView = itemView.findViewById(R.id.skill_name_textView);
+            skillCardView = itemView.findViewById(R.id.skill_cardView);
+            skillNameEditText = itemView.findViewById(R.id.skill_name_editText);
             skillProficiencySpinner = itemView.findViewById(R.id.skill_proficiency_spinner);
             skillModifierEditText = itemView.findViewById(R.id.skill_modifier_editText);
+            skillDeleteButton = itemView.findViewById(R.id.skill_delete_button);
         }
     }
     /* End of Viewholder region */
@@ -77,25 +84,28 @@ public class DetailedSkillAdapter extends RecyclerView.Adapter<DetailedSkillAdap
 
     @Override
     public void onBindViewHolder(@NonNull DetailedSkillAdapter.SkillViewHolder holder, int position) {
-        //Remove watcher if they exist to avoid double watchers
+        // Remove old watchers to avoid double watchers on recycled views
+        GenericTextWatcher oldNameWatcher = (GenericTextWatcher) holder.skillNameEditText.getTag();
+        if (oldNameWatcher != null) {
+            holder.skillNameEditText.removeTextChangedListener(oldNameWatcher);
+        }
         GenericTextWatcher oldModifierWatcher = (GenericTextWatcher) holder.skillModifierEditText.getTag();
         if (oldModifierWatcher != null) {
             holder.skillModifierEditText.removeTextChangedListener(oldModifierWatcher);
         }
+
         final SkillModel skill = skills.get(position);
-        holder.skillNameTextView.setText(skill.getName());
+        holder.skillNameEditText.setText(skill.getName());
         holder.skillModifierEditText.setText(String.valueOf(skill.getModifier()));
 
-
         final String[] difficulty = new String[]{app.getString(R.string.proficiency_untrained), app.getString(R.string.proficiency_trained), app.getString(R.string.proficiency_expert), app.getString(R.string.proficiency_master), app.getString(R.string.proficiency_legendary)};
-        ArrayAdapter<String> difficultySpinnerAdapter = new ArrayAdapter<>(app, R.layout.spinner_item, difficulty);
-
-        holder.skillProficiencySpinner.setAdapter(difficultySpinnerAdapter);
-        // Drop down layout style
+        ArrayAdapter<String> difficultySpinnerAdapter =
+                new ArrayAdapter<>(app, R.layout.spinner_item, difficulty);
         difficultySpinnerAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        //Set the value to the default or last picked value
+        holder.skillProficiencySpinner.setAdapter(difficultySpinnerAdapter);
+
         int currentPos = 0;
-        for (int i = 0; i < difficulty.length; i++){
+        for (int i = 0; i < difficulty.length; i++) {
             if (skill.getProficiency().equals(difficulty[i])) {
                 currentPos = i;
                 break;
@@ -103,7 +113,6 @@ public class DetailedSkillAdapter extends RecyclerView.Adapter<DetailedSkillAdap
         }
         holder.skillProficiencySpinner.setSelection(currentPos);
 
-        //When a new option is picked save it and recalculate the preview DC
         holder.skillProficiencySpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> adapterView, View view, int pos, long id) {
@@ -112,13 +121,42 @@ public class DetailedSkillAdapter extends RecyclerView.Adapter<DetailedSkillAdap
 
             @Override
             public void onNothingSelected(AdapterView<?> adapterView) {
-
             }
         });
 
-        //Add new text watcher
+        GenericTextWatcher newNameWatcher = new GenericTextWatcher(skill, holder.skillNameEditText);
+        holder.skillNameEditText.setTag(newNameWatcher);
+        holder.skillNameEditText.addTextChangedListener(newNameWatcher);
+
         GenericTextWatcher newModifierWatcher = new GenericTextWatcher(skill, holder.skillModifierEditText);
         holder.skillModifierEditText.setTag(newModifierWatcher);
         holder.skillModifierEditText.addTextChangedListener(newModifierWatcher);
+
+        holder.skillDeleteButton.setOnClickListener(v -> {
+            int pos = holder.getBindingAdapterPosition();
+            if (pos != RecyclerView.NO_POSITION) {
+                listener.onDeleteSkillClicked(pos);
+            }
+        });
+
+        holder.skillDeleteButton.setOnClickListener(v -> {
+            int pos = holder.getBindingAdapterPosition();
+            if (pos == RecyclerView.NO_POSITION) {
+                return;
+            }
+            SkillModel skillToDelete = skills.get(pos);
+
+            new AlertDialog.Builder(v.getContext(), R.style.AlertDialogStyle)
+                    .setTitle(R.string.dialog_delete_title_skill)
+                    .setMessage(v.getContext().getString(R.string.dialog_delete_message_skill_character, skillToDelete.getName()))
+                    .setPositiveButton(R.string.dialog_about_confirm_deletion, (dialog, which) -> {
+                        int deletePos = holder.getBindingAdapterPosition();
+                        if (deletePos != RecyclerView.NO_POSITION) {
+                            listener.onDeleteSkillClicked(deletePos);
+                        }
+                    })
+                    .setNegativeButton(R.string.dialog_cancel, null)
+                    .show();
+        });
     }
 }

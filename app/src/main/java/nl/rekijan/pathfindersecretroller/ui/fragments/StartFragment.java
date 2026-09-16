@@ -1,10 +1,6 @@
 package nl.rekijan.pathfindersecretroller.ui.fragments;
 
 import android.os.Bundle;
-import android.support.annotation.NonNull;
-import android.support.v4.app.Fragment;
-import android.support.v7.widget.LinearLayoutManager;
-import android.support.v7.widget.RecyclerView;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuInflater;
@@ -12,18 +8,28 @@ import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 
+import androidx.annotation.NonNull;
+import androidx.fragment.app.Fragment;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
 import nl.rekijan.pathfindersecretroller.AppExtension;
 import nl.rekijan.pathfindersecretroller.MainActivity;
 import nl.rekijan.pathfindersecretroller.R;
+import nl.rekijan.pathfindersecretroller.ui.adapter.SkillListAdapter;
+import nl.rekijan.pathfindersecretroller.utilities.CommonUtils;
 
 /**
  * Class to handle the initial fragment to be shown
  */
-public class StartFragment extends Fragment {
+public class StartFragment extends Fragment implements AppExtension.PlayerDataListener {
+
+    private SkillListAdapter mAdapter;
 
     public StartFragment() {
         // Required empty public constructor
     }
+
     public static StartFragment newInstance() {
         return new StartFragment();
     }
@@ -37,19 +43,51 @@ public class StartFragment extends Fragment {
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container,
                              Bundle savedInstanceState) {
-        // Inflate the layout for this fragment
         View fragmentView = inflater.inflate(R.layout.fragment_start, container, false);
-
         AppExtension app = (AppExtension) requireActivity().getApplicationContext();
 
-        //Setup RecyclerView by binding the adapter to it.
+        mAdapter = new SkillListAdapter();
+        mAdapter.addAll(CommonUtils.getInstance().buildDisplaySkillList(app));
+
         RecyclerView skillsRecyclerView = fragmentView.findViewById(R.id.skills_recyclerView);
         skillsRecyclerView.setHasFixedSize(true);
         LinearLayoutManager llm = new LinearLayoutManager(getActivity());
         skillsRecyclerView.setLayoutManager(llm);
-        skillsRecyclerView.setAdapter(app.getSkillAdapter());
+        skillsRecyclerView.setAdapter(mAdapter);
 
         return fragmentView;
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        AppExtension app = (AppExtension) requireActivity().getApplicationContext();
+        app.addPlayerDataListener(this);
+        refreshSkillList();
+    }
+
+    @Override
+    public void onPause() {
+        super.onPause();
+        AppExtension app = (AppExtension) requireActivity().getApplicationContext();
+        app.removePlayerDataListener(this);
+    }
+
+    @Override
+    public void onPlayerDataChanged() {
+        if (!isAdded()) {
+            return;
+        }
+        refreshSkillList();
+    }
+
+    private void refreshSkillList() {
+        if (mAdapter == null) {
+            return;
+        }
+        AppExtension app = (AppExtension) requireActivity().getApplicationContext();
+        mAdapter.clear();
+        mAdapter.addAll(CommonUtils.getInstance().buildDisplaySkillList(app));
     }
 
     @Override

@@ -1,26 +1,35 @@
 package nl.rekijan.pathfindersecretroller;
 
+import static nl.rekijan.pathfindersecretroller.AppConstants.CURRENT_SESSION_CODE_TAG;
+import static nl.rekijan.pathfindersecretroller.AppConstants.DC_DIFFICULTY;
+import static nl.rekijan.pathfindersecretroller.AppConstants.DC_LEVEL;
+import static nl.rekijan.pathfindersecretroller.AppConstants.DC_VALUE;
+import static nl.rekijan.pathfindersecretroller.AppConstants.GSON_TAG_MY_PLAYER;
+import static nl.rekijan.pathfindersecretroller.AppConstants.GSON_TAG_PLAYER_LIST;
+import static nl.rekijan.pathfindersecretroller.AppConstants.GSON_TAG_SKILL_LIST;
+import static nl.rekijan.pathfindersecretroller.AppConstants.ROLE_PREF_TAG;
+import static nl.rekijan.pathfindersecretroller.AppConstants.SHARED_PREF_TAG;
+
 import android.app.Application;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.util.Log;
 
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.firestore.ListenerRegistration;
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 
 import java.lang.reflect.Type;
 import java.util.ArrayList;
+import java.util.List;
 
+import nl.rekijan.pathfindersecretroller.data.SessionRepository;
 import nl.rekijan.pathfindersecretroller.models.PlayerModel;
 import nl.rekijan.pathfindersecretroller.models.SkillModel;
 import nl.rekijan.pathfindersecretroller.ui.adapter.PlayerAdapter;
 import nl.rekijan.pathfindersecretroller.ui.adapter.SkillListAdapter;
-
-import static nl.rekijan.pathfindersecretroller.AppConstants.DC_DIFFICULTY;
-import static nl.rekijan.pathfindersecretroller.AppConstants.DC_LEVEL;
-import static nl.rekijan.pathfindersecretroller.AppConstants.DC_VALUE;
-import static nl.rekijan.pathfindersecretroller.AppConstants.GSON_TAG_PLAYER_LIST;
-import static nl.rekijan.pathfindersecretroller.AppConstants.GSON_TAG_SKILL_LIST;
-import static nl.rekijan.pathfindersecretroller.AppConstants.SHARED_PREF_TAG;
 
 /**
  * Class for methods and variables that need to be app-wide
@@ -32,8 +41,11 @@ public class AppExtension extends Application {
 
     private SkillListAdapter mSkillListAdapter;
     private PlayerAdapter mPlayerAdapter;
+    private FirebaseAuth mAuth;
     private String title;
     private boolean showBackNavigation;
+    private SessionRepository sessionRepository;
+    private ListenerRegistration sessionListener;
 
     @Override
     public void onCreate() {
@@ -42,6 +54,13 @@ public class AppExtension extends Application {
         mPlayerAdapter = new PlayerAdapter();
         showBackNavigation = false;
         initializeData();
+        initializeFirebaseAuth();
+        sessionRepository = new SessionRepository();
+
+        String activeSessionCode = getCurrentSessionCode();
+        if (activeSessionCode != null) {
+            attachSessionListener(activeSessionCode);
+        }
     }
 
     /**
@@ -91,6 +110,84 @@ public class AppExtension extends Application {
                     p.getSkillModels().add(new SkillModel(s.getName()));
                 }
             }
+        }
+    }
+
+    /**
+     * Sign in anonymously if there is no existing Firebase session.
+     * Firebase remembers the signed-in user locally between app launches,
+     * so this only actually creates a new account the very first time.
+     */
+    private void initializeFirebaseAuth() {
+        mAuth = FirebaseAuth.getInstance();
+        if (mAuth.getCurrentUser() == null) {
+            mAuth.signInAnonymously()
+                    .addOnCompleteListener(task -> {
+                        if (task.isSuccessful()) {
+                            FirebaseUser user = mAuth.getCurrentUser();
+                            Log.d("AppExtension", "signInAnonymously:success uid=" +
+                                    (user != null ? user.getUid() : "null"));
+                        } else {
+                            Log.w("AppExtension", "signInAnonymously:failure", task.getException());
+                        }
+                    });
+        }
+    }
+
+    /**
+     * Attaches a live players listener for the given session, so player
+     * updates keep arriving no matter which screen the GM is currently on.
+     * Any previous listener is detached first. The player adapter is fully
+     * rebuilt from Firestore on every change — no local merging.
+     */
+    public void attachSessionListener(String sessionCode) {
+        detachSessionListener();
+
+        sessionListener = sessionRepository.listenToPlayers(sessionCode, new SessionRepository.PlayersUpdateListener() {
+            @Override
+            public void onPlayersUpdated(List<PlayerModel> players) {
+                getPlayerAdapter().clear();
+                for (PlayerModel player : players) {
+                    getPlayerAdapter().add(player);
+                }
+                getPlayerAdapter().notifyDataSetChanged();
+                saveData();
+                notifyPlayerDataChanged();
+            }
+
+            @Override
+            public void onError(Exception e) {
+                // Session-level errors surface via the GM screen's own UI when
+                // it's visible; nothing actionable to show while backgrounded.
+            }
+        });
+    }
+
+    /** Detaches the live players listener, if one is attached. */
+    public void detachSessionListener() {
+        if (sessionListener != null) {
+            sessionListener.remove();
+            sessionListener = null;
+        }
+    }
+
+    public interface PlayerDataListener {
+        void onPlayerDataChanged();
+    }
+
+    private final List<PlayerDataListener> playerDataListeners = new ArrayList<>();
+
+    public void addPlayerDataListener(PlayerDataListener listener) {
+        playerDataListeners.add(listener);
+    }
+
+    public void removePlayerDataListener(PlayerDataListener listener) {
+        playerDataListeners.remove(listener);
+    }
+
+    private void notifyPlayerDataChanged() {
+        for (PlayerDataListener listener : new ArrayList<>(playerDataListeners)) {
+            listener.onPlayerDataChanged();
         }
     }
 
@@ -154,6 +251,37 @@ public class AppExtension extends Application {
         return sharedPreferences.getInt(DC_DIFFICULTY, 1);
     }
 
+    public String getUserRole() {
+        SharedPreferences sharedPreferences = this.getSharedPreferences(SHARED_PREF_TAG, Context.MODE_PRIVATE);
+        return sharedPreferences.getString(ROLE_PREF_TAG, null);
+    }
+
+    public void setUserRole(String role) {
+        SharedPreferences sharedPreferences = this.getSharedPreferences(SHARED_PREF_TAG, Context.MODE_PRIVATE);
+        SharedPreferences.Editor editor = sharedPreferences.edit();
+        editor.putString(ROLE_PREF_TAG, role);
+        editor.apply();
+    }
+
+    /**
+     * Load this device's own player profile (name + skills), or null if
+     * the player hasn't filled one in yet.
+     */
+    public PlayerModel getMyPlayer() {
+        SharedPreferences sharedPreferences = this.getSharedPreferences(SHARED_PREF_TAG, Context.MODE_PRIVATE);
+        Gson gson = new Gson();
+        String json = sharedPreferences.getString(GSON_TAG_MY_PLAYER, null);
+        return json != null ? gson.fromJson(json, PlayerModel.class) : null;
+    }
+
+    /** Save this device's own player profile locally. */
+    public void saveMyPlayer(PlayerModel player) {
+        SharedPreferences sharedPreferences = this.getSharedPreferences(SHARED_PREF_TAG, Context.MODE_PRIVATE);
+        SharedPreferences.Editor editor = sharedPreferences.edit();
+        editor.putString(GSON_TAG_MY_PLAYER, new Gson().toJson(player));
+        editor.apply();
+    }
+
     //////////////////////////////////////////////////////////////////
     // End of region
     //////////////////////////////////////////////////////////////////
@@ -188,6 +316,22 @@ public class AppExtension extends Application {
 
     public void setShowBackNavigation(boolean showBackNavigation) {
         this.showBackNavigation = showBackNavigation;
+    }
+
+    public String getCurrentSessionCode() {
+        SharedPreferences sharedPreferences = this.getSharedPreferences(SHARED_PREF_TAG, Context.MODE_PRIVATE);
+        return sharedPreferences.getString(CURRENT_SESSION_CODE_TAG, null);
+    }
+
+    public void setCurrentSessionCode(String code) {
+        SharedPreferences sharedPreferences = this.getSharedPreferences(SHARED_PREF_TAG, Context.MODE_PRIVATE);
+        SharedPreferences.Editor editor = sharedPreferences.edit();
+        editor.putString(CURRENT_SESSION_CODE_TAG, code);
+        editor.apply();
+    }
+
+    public FirebaseAuth getAuth() {
+        return mAuth;
     }
 
 }

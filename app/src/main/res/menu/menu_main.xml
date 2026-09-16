@@ -1,8 +1,22 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
-xmlns:app="http://schemas.android.com/apk/res-auto">
-<item
-    android:id="@+id/menu_action_about"
-    android:orderInCategory="50"
-    android:title="@string/menu_title_about"
-    app:showAsAction="ifRoom" />
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/menu_action_switch_role"
+        android:title="@string/menu_action_switch_role"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/menu_action_about"
+        android:orderInCategory="50"
+        android:title="@string/menu_title_about"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_settings_privacy"
+        android:orderInCategory="5"
+        android:title="@string/action_privacy"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_settings_tip"
+        android:orderInCategory="6"
+        android:title="@string/action_tip"
+        app:showAsAction="never" />
 </menu>

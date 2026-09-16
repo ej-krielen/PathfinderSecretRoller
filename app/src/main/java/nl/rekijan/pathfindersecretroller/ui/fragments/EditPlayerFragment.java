@@ -1,13 +1,10 @@
 package nl.rekijan.pathfindersecretroller.ui.fragments;
 
+import static nl.rekijan.pathfindersecretroller.AppConstants.PLAYER_MODEL_POSITION;
+
 import android.app.AlertDialog;
 import android.content.DialogInterface;
 import android.os.Bundle;
-import android.support.annotation.NonNull;
-import android.support.annotation.Nullable;
-import android.support.v4.app.Fragment;
-import android.support.v7.widget.LinearLayoutManager;
-import android.support.v7.widget.RecyclerView;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuInflater;
@@ -17,14 +14,19 @@ import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.Toast;
 
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.fragment.app.Fragment;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
 import nl.rekijan.pathfindersecretroller.AppExtension;
 import nl.rekijan.pathfindersecretroller.MainActivity;
 import nl.rekijan.pathfindersecretroller.R;
 import nl.rekijan.pathfindersecretroller.models.PlayerModel;
+import nl.rekijan.pathfindersecretroller.models.SkillModel;
 import nl.rekijan.pathfindersecretroller.ui.adapter.DetailedSkillAdapter;
-import nl.rekijan.pathfindersecretroller.utilities.CommonUtil;
-
-import static nl.rekijan.pathfindersecretroller.AppConstants.PLAYER_MODEL_POSITION;
+import nl.rekijan.pathfindersecretroller.utilities.CommonUtils;
 
 /**
  * Class to handle the editing of a PlayerModel
@@ -35,7 +37,9 @@ import static nl.rekijan.pathfindersecretroller.AppConstants.PLAYER_MODEL_POSITI
 public class EditPlayerFragment extends Fragment {
 
     private EditText playerNameEditText;
+    private DetailedSkillAdapter mAdapter;
     private int position;
+    private RecyclerView skillRecyclerView;
 
     public static EditPlayerFragment newInstance(int position) {
         EditPlayerFragment fragment = new EditPlayerFragment();
@@ -60,19 +64,28 @@ public class EditPlayerFragment extends Fragment {
         View fragmentView = inflater.inflate(R.layout.fragment_edit_player, container, false);
         final AppExtension app = (AppExtension) requireActivity().getApplicationContext();
 
-        // Capture the layout's EditText and set the proper text
         playerNameEditText = fragmentView.findViewById(R.id.player_name_editText);
         PlayerModel player = app.getPlayerAdapter().getList().get(position);
         playerNameEditText.setText(player.getName());
 
-        DetailedSkillAdapter mAdapter = new DetailedSkillAdapter(app);
+        mAdapter = new DetailedSkillAdapter(app, skillPosition -> {
+            player.getSkillModels().remove(skillPosition);
+            mAdapter.notifyDataSetChanged();
+        });
         mAdapter.setList(player.getSkillModels());
 
-        RecyclerView skillRecyclerView = fragmentView.findViewById(R.id.detailed_skill_recyclerView);
+        skillRecyclerView = fragmentView.findViewById(R.id.detailed_skill_recyclerView);
         skillRecyclerView.setHasFixedSize(true);
         LinearLayoutManager llm = new LinearLayoutManager(getActivity());
         skillRecyclerView.setLayoutManager(llm);
         skillRecyclerView.setAdapter(mAdapter);
+
+        fragmentView.findViewById(R.id.add_skill_button).setOnClickListener(v -> {
+            player.getSkillModels().add(new SkillModel(""));
+            mAdapter.notifyDataSetChanged();
+            skillRecyclerView.smoothScrollToPosition(mAdapter.getItemCount() - 1);
+        });
+
         return fragmentView;
     }
 
@@ -95,10 +108,6 @@ public class EditPlayerFragment extends Fragment {
         }
     }
 
-    /**
-     * <p>Before actually removing show a confirmation dialog</p>
-     * calls {@link #removePlayer()}
-     */
     private void removePlayerConfirm() {
         AlertDialog.Builder builder = new AlertDialog.Builder(getActivity(), R.style.AlertDialogStyle);
         builder.setMessage(this.getString(R.string.dialog_delete_message_player))
@@ -118,11 +127,6 @@ public class EditPlayerFragment extends Fragment {
         dialog.show();
     }
 
-    /**
-     * <p>Removes the player from the app</p>
-     * <p>Then close this activity</p>
-     * called by {@link #removePlayerConfirm()}
-     */
     private void removePlayer() {
         AppExtension app = (AppExtension) requireActivity().getApplicationContext();
         app.getPlayerAdapter().remove(position);
@@ -131,16 +135,11 @@ public class EditPlayerFragment extends Fragment {
         activity.removeFragment(this);
     }
 
-    /**
-     * <p>When user clicks save player from menu check if the name is unique and then save it</p>
-     * <p>Save all the data and close this activity</p>
-     * <p>Or instead just display an error when user tries to make a duplicate name</p>
-     */
     private void savePlayerInfo() {
         AppExtension app = (AppExtension) requireActivity().getApplicationContext();
 
         String textFromEditText = playerNameEditText.getText().toString();
-        boolean isNameUnique = CommonUtil.getInstance().isPlayerNameUnique(textFromEditText, app.getPlayerAdapter().getList());
+        boolean isNameUnique = CommonUtils.getInstance().isPlayerNameUnique(textFromEditText, app.getPlayerAdapter().getList());
         if (isNameUnique) {
             app.getPlayerAdapter().getList().get(position).setName(playerNameEditText.getText().toString());
         } else if (!textFromEditText.equals(app.getPlayerAdapter().getList().get(position).getName())) {

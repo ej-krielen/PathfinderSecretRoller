@@ -11,8 +11,10 @@ import android.view.View;
 import android.view.inputmethod.InputMethodManager;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.Random;
 
+import nl.rekijan.pathfindersecretroller.AppExtension;
 import nl.rekijan.pathfindersecretroller.R;
 import nl.rekijan.pathfindersecretroller.models.PlayerModel;
 import nl.rekijan.pathfindersecretroller.models.SkillModel;
@@ -23,14 +25,14 @@ import nl.rekijan.pathfindersecretroller.models.SkillModel;
  * @author Erik-Jan Krielen ej.krielen@gmail.com
  * @since 5-3-2019
  */
-public class CommonUtil {
+public class CommonUtils {
 
-    private static CommonUtil sInstance = null;
+    private static CommonUtils sInstance = null;
     private Random rng;
 
-    public static synchronized CommonUtil getInstance() {
+    public static synchronized CommonUtils getInstance() {
         if (sInstance == null) {
-            sInstance = new CommonUtil();
+            sInstance = new CommonUtils();
         }
         return sInstance;
     }
@@ -47,6 +49,28 @@ public class CommonUtil {
                 Intent siteIntent =
                         new Intent("android.intent.action.VIEW",
                                 Uri.parse("http://www.rekijan.nl/"));
+                activity.startActivity(siteIntent);
+            }
+        });
+        builder.setNegativeButton(activity.getString(R.string.dialog_cancel), new DialogInterface.OnClickListener() {
+            @Override
+            public void onClick(DialogInterface dialogInterface, int i) {
+            }
+        });
+
+        AlertDialog dialog = builder.create();
+        dialog.show();
+    }
+
+    public void privacyPolicyInfo(final Activity activity) {
+        AlertDialog.Builder builder = new AlertDialog.Builder(activity, R.style.AlertDialogStyle);
+        builder.setMessage(activity.getString(R.string.dialog_privacy_info))
+                .setTitle(activity.getString(R.string.dialog_privacy_info_title));
+        builder.setPositiveButton(activity.getString(R.string.dialog_about_ok), new DialogInterface.OnClickListener() {
+            public void onClick(DialogInterface dialog, int id) {
+                Intent siteIntent =
+                        new Intent("android.intent.action.VIEW",
+                                Uri.parse("https://rekijan.nl/privacypolicy.php"));
                 activity.startActivity(siteIntent);
             }
         });
@@ -124,5 +148,43 @@ public class CommonUtil {
             InputMethodManager imm = (InputMethodManager) activity.getSystemService(Context.INPUT_METHOD_SERVICE);
             imm.hideSoftInputFromWindow(view.getWindowToken(), 0);
         }
+    }
+
+    /**
+     * Returns only the players that have a skill with this exact name.
+     * Used so the roll screen never shows a blank card for a player who
+     * simply doesn't have that skill.
+     */
+    public ArrayList<PlayerModel> filterPlayersHavingSkill(ArrayList<PlayerModel> players, String skillName) {
+        ArrayList<PlayerModel> result = new ArrayList<>();
+        for (PlayerModel p : players) {
+            for (SkillModel s : p.getSkillModels()) {
+                if (s.getName().equals(skillName)) {
+                    result.add(p);
+                    break;
+                }
+            }
+        }
+        return result;
+    }
+
+    /**
+     * Builds the list of skills to show on the roll screen: the master skill
+     * list, plus any skill name a current player has that isn't in the master
+     * list (e.g. a player-added skill like "Lore (undead)").
+     */
+    public ArrayList<SkillModel> buildDisplaySkillList(AppExtension app) {
+        LinkedHashMap<String, SkillModel> merged = new LinkedHashMap<>();
+        for (SkillModel s : app.getSkillAdapter().getList()) {
+            merged.put(s.getName(), s);
+        }
+        for (PlayerModel p : app.getPlayerAdapter().getList()) {
+            for (SkillModel s : p.getSkillModels()) {
+                if (!merged.containsKey(s.getName())) {
+                    merged.put(s.getName(), new SkillModel(s.getName()));
+                }
+            }
+        }
+        return new ArrayList<>(merged.values());
     }
 }

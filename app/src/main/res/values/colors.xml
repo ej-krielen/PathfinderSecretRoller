@@ -1,9 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="colorPrimary">#3F51B5</color>
-    <color name="colorPrimaryDark">#303F9F</color>
-    <color name="colorPrimaryLight">#7986CB</color>
-    <color name="colorAccent">#FF9100</color>
+    <!-- Brand blues -->
+    <color name="md_primary">#3F51B5</color>
+    <color name="md_on_primary">#FFFFFF</color>
+    <color name="md_primary_container">#C5CAE9</color>
 
+    <!-- Actions (orange) -->
+    <color name="md_secondary">#FF7043</color>
+    <color name="md_on_secondary">#FFFFFF</color>
+    <color name="md_secondary_container">#FFD2BE</color>
+
+    <!-- Surfaces / text -->
+    <color name="md_surface">#FFFBFE</color>
+    <color name="md_on_surface">#1C1B1F</color>
+    <color name="md_surface_variant">#E7E0EC</color>
+    <color name="md_on_surface_variant">#49454F</color>
+
+    <!-- Borders / dividers -->
+    <color name="md_outline">#79747E</color>
+    <color name="md_outline_variant">#CAC4D0</color>
+
+    <!-- Backgrounds -->
+    <color name="md_background">#FFFBFE</color>
+    <color name="md_on_background">#1C1B1F</color>
+
+    <!-- Errors -->
+    <color name="md_error">#B00020</color>
+    <color name="md_on_error">#FFFFFF</color>
+
+    <!-- Legacy -->
     <color name="white">#FFFFFF</color>
+    <color name="transparent">#00FFFFFF</color>
+
+    <color name="die_default">#FF8800</color>        <!-- your orange -->
+    <color name="die_crit_success">#22C55E</color>   <!-- green -->
+    <color name="die_crit_fail">#EF4444</color>      <!-- red -->
+
+    <color name="session_active_background">#C8E6C9</color>
+    <color name="session_inactive_background">#ECECEC</color>
+
+
 </resources>

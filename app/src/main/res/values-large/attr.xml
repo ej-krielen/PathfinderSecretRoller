@@ -1,4 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <bool name="isTablet">true</bool>
+
+    <declare-styleable name="D20View">
+        <attr name="d20Value" format="integer" />
+        <attr name="d20StrokeColor" format="color" />
+        <attr name="d20FacetColor" format="color" />
+        <attr name="d20TextColor" format="color" />
+        <attr name="d20CritSuccessStroke" format="color" />
+        <attr name="d20CritFailStroke" format="color" />
+        <attr name="d20StrokeWidth" format="dimension" />
+        <attr name="android:textSize" />
+    </declare-styleable>
+
 </resources>

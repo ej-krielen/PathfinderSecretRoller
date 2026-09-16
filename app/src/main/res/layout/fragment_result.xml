@@ -18,14 +18,15 @@
             android:layout_marginStart="@dimen/activity_horizontal_margin"
             android:layout_marginEnd="@dimen/activity_horizontal_margin"
             android:text="@string/dc_text_label" />
-
     </LinearLayout>
 
+    <!-- Center button + input horizontally -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/small_padding"
-        android:orientation="horizontal">
+        android:orientation="horizontal"
+        android:gravity="center_horizontal">
 
         <Button
             android:id="@+id/pick_dc_button"
@@ -37,26 +38,15 @@
 
         <EditText
             android:id="@+id/dc_editText"
-            android:layout_width="0dp"
+            android:layout_width="100dp"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
             android:imeOptions="actionDone"
             android:inputType="number"
             android:selectAllOnFocus="true"
             android:textAlignment="center" />
-
-        <Button
-            android:id="@+id/calculate_dc_button"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/activity_horizontal_margin"
-            android:layout_marginEnd="@dimen/activity_horizontal_margin"
-            android:text="@string/calculate_dc_button" />
-
     </LinearLayout>
 
-
-    <android.support.v7.widget.RecyclerView
+    <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/result_recyclerView"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
