@@ -18,7 +18,7 @@ public class PlayerModel implements Parcelable {
     ////////////////////////////////////////////////////////////////////////////////////////////////
     /// Constants
     ////////////////////////////////////////////////////////////////////////////////////////////////
-    public static final Creator<PlayerModel> CREATOR = new Creator<PlayerModel>() {
+    public static final Creator<PlayerModel> CREATOR = new Creator<>() {
         @Override
         public PlayerModel createFromParcel(Parcel in) {
             return new PlayerModel(in);

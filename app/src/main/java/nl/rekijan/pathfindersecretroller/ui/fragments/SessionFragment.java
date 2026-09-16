@@ -21,7 +21,9 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
+import androidx.core.view.MenuProvider;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.Lifecycle;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -68,12 +70,11 @@ public class SessionFragment extends Fragment {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setHasOptionsMenu(true);
     }
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, Bundle savedInstanceState) {
-        View fragmentView = inflater.inflate(R.layout.fragment_players_manager, container, false);
+        View fragmentView = inflater.inflate(R.layout.fragment_session, container, false);
         final AppExtension app = (AppExtension) requireActivity().getApplicationContext();
 
         RecyclerView playersRecyclerView = fragmentView.findViewById(R.id.players_recyclerView);
@@ -92,56 +93,54 @@ public class SessionFragment extends Fragment {
         }
         updateSessionStatusUI();
 
+        requireActivity().addMenuProvider(new MenuProvider() {
+            @Override
+            public void onCreateMenu(@NonNull Menu menu, @NonNull MenuInflater menuInflater) {
+                menuInflater.inflate(R.menu.menu_players, menu);
+            }
+
+            @Override
+            public void onPrepareMenu(@NonNull Menu menu) {
+                AppExtension app = (AppExtension) requireActivity().getApplicationContext();
+                boolean sessionActive = app.getCurrentSessionCode() != null;
+
+                MenuItem startItem = menu.findItem(R.id.menu_action_start_session);
+                if (startItem != null) {
+                    startItem.setVisible(!sessionActive);
+                }
+
+                MenuItem reconnectItem = menu.findItem(R.id.menu_action_reconnect_session);
+                if (reconnectItem != null) {
+                    reconnectItem.setVisible(!sessionActive);
+                }
+
+                MenuItem stopItem = menu.findItem(R.id.menu_action_stop_session);
+                if (stopItem != null) {
+                    stopItem.setVisible(sessionActive);
+                }
+            }
+
+            @Override
+            public boolean onMenuItemSelected(@NonNull MenuItem menuItem) {
+                int itemId = menuItem.getItemId();
+                if (itemId == R.id.menu_action_add_player) {
+                    addPlayer();
+                    return true;
+                } else if (itemId == R.id.menu_action_reconnect_session) {
+                    showReconnectDialog();
+                    return true;
+                } else if (itemId == R.id.menu_action_start_session) {
+                    startNewSession();
+                    return true;
+                } else if (itemId == R.id.menu_action_stop_session) {
+                    stopSession();
+                    return true;
+                }
+                return false;
+            }
+        }, getViewLifecycleOwner(), Lifecycle.State.RESUMED);
+
         return fragmentView;
-    }
-
-    @Override
-    public void onCreateOptionsMenu(@NonNull Menu menu, @NonNull MenuInflater inflater) {
-        inflater.inflate(R.menu.menu_players, menu);
-        super.onCreateOptionsMenu(menu, inflater);
-    }
-
-    @Override
-    public void onPrepareOptionsMenu(@NonNull Menu menu) {
-        super.onPrepareOptionsMenu(menu);
-        AppExtension app = (AppExtension) requireActivity().getApplicationContext();
-        boolean sessionActive = app.getCurrentSessionCode() != null;
-
-        MenuItem startItem = menu.findItem(R.id.menu_action_start_session);
-        if (startItem != null) {
-            startItem.setVisible(!sessionActive);
-        }
-
-        MenuItem reconnectItem = menu.findItem(R.id.menu_action_reconnect_session);
-        if (reconnectItem != null) {
-            reconnectItem.setVisible(!sessionActive);
-        }
-
-        MenuItem stopItem = menu.findItem(R.id.menu_action_stop_session);
-        if (stopItem != null) {
-            stopItem.setVisible(sessionActive);
-        }
-    }
-
-    @Override
-    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
-        int itemId = item.getItemId();
-
-        if (itemId == R.id.menu_action_add_player) {
-            addPlayer();
-            return true;
-        } else if (itemId == R.id.menu_action_reconnect_session) {
-            showReconnectDialog();
-            return true;
-        } else if (itemId == R.id.menu_action_start_session) {
-            startNewSession();
-            return true;
-        } else if (itemId == R.id.menu_action_stop_session) {
-            stopSession();
-            return true;
-        } else {
-            return super.onOptionsItemSelected(item);
-        }
     }
 
     ////////////////////////////////////////////////////////////////////////////////////////////////
@@ -202,7 +201,7 @@ public class SessionFragment extends Fragment {
         Toast.makeText(app, R.string.status_connecting_session, Toast.LENGTH_SHORT).show();
         app.attachSessionListener(sessionCode);
         updateSessionStatusUI();
-        requireActivity().invalidateOptionsMenu();
+        requireActivity().invalidateMenu();
     }
 
     /** Creates a new session on Firestore and clears the local player list. */
@@ -227,7 +226,7 @@ public class SessionFragment extends Fragment {
                 showSessionCodeDialog(sessionCode);
                 app.attachSessionListener(sessionCode);
                 updateSessionStatusUI();
-                requireActivity().invalidateOptionsMenu();
+                requireActivity().invalidateMenu();
             }
 
             @Override
@@ -272,7 +271,7 @@ public class SessionFragment extends Fragment {
         app.detachSessionListener();
         app.setCurrentSessionCode(null);
         updateSessionStatusUI();
-        requireActivity().invalidateOptionsMenu();
+        requireActivity().invalidateMenu();
         Toast.makeText(app, R.string.status_session_stopped, Toast.LENGTH_SHORT).show();
     }
 

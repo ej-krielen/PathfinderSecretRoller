@@ -17,8 +17,9 @@ import android.widget.EditText;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.fragment.app.DialogFragment;
+import androidx.core.view.MenuProvider;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.Lifecycle;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -30,7 +31,6 @@ import nl.rekijan.pathfindersecretroller.R;
 import nl.rekijan.pathfindersecretroller.models.PlayerModel;
 import nl.rekijan.pathfindersecretroller.ui.adapter.ResultAdapter;
 import nl.rekijan.pathfindersecretroller.ui.dialogs.DcPickerDialog;
-import nl.rekijan.pathfindersecretroller.ui.dialogs.DcPickerDialogListener;
 import nl.rekijan.pathfindersecretroller.utilities.CommonUtils;
 
 /**
@@ -39,7 +39,7 @@ import nl.rekijan.pathfindersecretroller.utilities.CommonUtils;
  * @author Erik-Jan Krielen rekijan.apps@gmail.com
  * @since 3-3-2019
  */
-public class ResultFragment extends Fragment implements DcPickerDialogListener {
+public class ResultFragment extends Fragment {
     ////////////////////////////////////////////////////////////////////////////////////////////////
     /// Members
     ////////////////////////////////////////////////////////////////////////////////////////////////
@@ -73,8 +73,13 @@ public class ResultFragment extends Fragment implements DcPickerDialogListener {
         if (getArguments() != null) {
             mSkillName = getArguments().getString(SKILL_NAME);
         }
-        setHasOptionsMenu(true);
         CommonUtils.getInstance().hideSoftKeyboard(requireActivity());
+
+        getParentFragmentManager().setFragmentResultListener(DcPickerDialog.REQUEST_KEY, this, (requestKey, bundle) -> {
+            AppExtension app = (AppExtension) requireActivity().getApplicationContext();
+            int dc = app.getDCValue();
+            mDcEditText.setText(String.valueOf(dc)); // triggers auto-calc via TextWatcher
+        });
     }
 
     @Override
@@ -127,6 +132,23 @@ public class ResultFragment extends Fragment implements DcPickerDialogListener {
             }
         });
 
+        requireActivity().addMenuProvider(new MenuProvider() {
+            @Override
+            public void onCreateMenu(@NonNull Menu menu, @NonNull MenuInflater menuInflater) {
+                menuInflater.inflate(R.menu.menu_result, menu);
+            }
+
+            @Override
+            public boolean onMenuItemSelected(@NonNull MenuItem menuItem) {
+                int itemId = menuItem.getItemId();
+                if (itemId == R.id.menu_action_reroll) {
+                    reRollDice();
+                    return true;
+                }
+                return false;
+            }
+        }, getViewLifecycleOwner(), Lifecycle.State.RESUMED);
+
         return fragmentView;
     }
 
@@ -139,31 +161,6 @@ public class ResultFragment extends Fragment implements DcPickerDialogListener {
         if (dc != null) {
             app.setDCValue(dc);
         }
-    }
-
-    @Override
-    public void onCreateOptionsMenu(@NonNull Menu menu, @NonNull MenuInflater inflater) {
-        inflater.inflate(R.menu.menu_result, menu);
-        super.onCreateOptionsMenu(menu, inflater);
-    }
-
-    @Override
-    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
-        int itemId = item.getItemId();
-
-        if (itemId == R.id.menu_action_reroll) {
-            reRollDice();
-            return true;
-        } else {
-            return super.onOptionsItemSelected(item);
-        }
-    }
-
-    @Override
-    public void onPositiveClick() {
-        AppExtension app = (AppExtension) requireActivity().getApplicationContext();
-        int dc = app.getDCValue();
-        mDcEditText.setText(String.valueOf(dc)); // triggers auto-calc via TextWatcher
     }
 
     ////////////////////////////////////////////////////////////////////////////////////////////////
@@ -188,9 +185,7 @@ public class ResultFragment extends Fragment implements DcPickerDialogListener {
 
     /** Shows the DC picker dialog. */
     private void showDcPickerDialog() {
-        DialogFragment dialog = new DcPickerDialog();
-        dialog.setTargetFragment(this, 0);
-        dialog.show(getParentFragmentManager(), "DcPickerDialog");
+        new DcPickerDialog().show(getParentFragmentManager(), "DcPickerDialog");
     }
 
     /**

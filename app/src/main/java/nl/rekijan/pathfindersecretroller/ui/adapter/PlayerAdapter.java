@@ -186,9 +186,9 @@ public class PlayerAdapter extends RecyclerView.Adapter<PlayerAdapter.PlayerView
     ////////////////////////////////////////////////////////////////////////////////////////////////
     /** ViewHolder for player rows. */
     public static class PlayerViewHolder extends RecyclerView.ViewHolder {
-        CardView playerCardView;
-        TextView playerNameTextView;
-        Button editPlayerButton;
+        final CardView playerCardView;
+        final TextView playerNameTextView;
+        final Button editPlayerButton;
 
         PlayerViewHolder(View itemView) {
             super(itemView);

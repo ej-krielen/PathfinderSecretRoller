@@ -76,11 +76,6 @@
     </style>
 
     <!-- Optional blue filled button -->
-    <style name="Widget.SecretRoller.Button.Primary" parent="Widget.Material3.Button">
-        <item name="backgroundTint">?attr/colorPrimary</item>
-        <item name="android:textColor">?attr/colorOnPrimary</item>
-        <item name="shapeAppearance">@style/ShapeAppearance.SecretRoller.Pill</item>
-    </style>
 
     <!-- Toolbar defaults -->
     <style name="Widget.SecretRoller.Toolbar" parent="Widget.Material3.Toolbar">

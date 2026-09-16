@@ -30,7 +30,6 @@
 
     <!-- Legacy -->
     <color name="white">#FFFFFF</color>
-    <color name="transparent">#00FFFFFF</color>
 
     <color name="die_default">#FF8800</color>        <!-- your orange -->
     <color name="die_crit_success">#22C55E</color>   <!-- green -->

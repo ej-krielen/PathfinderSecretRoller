@@ -194,7 +194,7 @@ public class BillingManager implements PurchasesUpdatedListener {
                 .build();
 
         mBillingClient.queryProductDetailsAsync(params, (billingResult, result) -> {
-            if (billingResult.getResponseCode() == BillingClient.BillingResponseCode.OK && result.getProductDetailsList() != null) {
+            if (billingResult.getResponseCode() == BillingClient.BillingResponseCode.OK) {
                 mProductDetailsMap.clear();
                 for (ProductDetails pd : result.getProductDetailsList()) {
                     mProductDetailsMap.put(pd.getProductId(), pd);

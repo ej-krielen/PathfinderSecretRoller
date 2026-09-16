@@ -35,7 +35,6 @@
                 android:padding="16dp">
 
                 <com.google.android.material.textview.MaterialTextView
-                    android:id="@+id/tvTitle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="@string/dc_picker_dialog_title"
@@ -69,10 +68,10 @@
                     android:text="@string/dc_mode_level"
                     android:textAllCaps="false"
                     android:maxLines="1"
-                    android:autoSizeTextType="uniform"
-                    android:autoSizeMinTextSize="10sp"
-                    android:autoSizeMaxTextSize="14sp"
-                    android:autoSizeStepGranularity="1sp" />
+                    app:autoSizeTextType="uniform"
+                    app:autoSizeMinTextSize="10sp"
+                    app:autoSizeMaxTextSize="14sp"
+                    app:autoSizeStepGranularity="1sp" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_mode_simple"
@@ -86,10 +85,10 @@
                     android:text="@string/dc_mode_simple"
                     android:textAllCaps="false"
                     android:maxLines="1"
-                    android:autoSizeTextType="uniform"
-                    android:autoSizeMinTextSize="10sp"
-                    android:autoSizeMaxTextSize="14sp"
-                    android:autoSizeStepGranularity="1sp" />
+                    app:autoSizeTextType="uniform"
+                    app:autoSizeMinTextSize="10sp"
+                    app:autoSizeMaxTextSize="14sp"
+                    app:autoSizeStepGranularity="1sp" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_mode_spell"
@@ -103,10 +102,10 @@
                     android:text="@string/dc_mode_spell"
                     android:textAllCaps="false"
                     android:maxLines="1"
-                    android:autoSizeTextType="uniform"
-                    android:autoSizeMinTextSize="10sp"
-                    android:autoSizeMaxTextSize="14sp"
-                    android:autoSizeStepGranularity="1sp" />
+                    app:autoSizeTextType="uniform"
+                    app:autoSizeMinTextSize="10sp"
+                    app:autoSizeMaxTextSize="14sp"
+                    app:autoSizeStepGranularity="1sp" />
 
             </com.google.android.material.button.MaterialButtonToggleGroup>
 

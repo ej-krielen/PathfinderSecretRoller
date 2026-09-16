@@ -3,8 +3,6 @@
 
     <!-- ===== App ===== -->
     <string name="app_name">Pathfinder Secret Roller</string>
-    <string name="splash_title">Pathfinder Secret\nRoller</string>
-    <string name="splash_site">More apps at\nwww.rekijan.nl</string>
     <string name="title_activity_main">Secret Roller</string>
     <string name="title_tablet">Secret Roller: %1$s</string>
 
@@ -64,7 +62,6 @@
     <string name="menu_action_reconnect_session">Reconnect session</string>
     <string name="dialog_reconnect_session_title">Reconnect to session</string>
     <string name="status_connecting_session">Connecting…</string>
-    <string name="status_session_connect_failed">Couldn\'t connect, please check the code and try again</string>
 
     <!-- ===== Switch role ===== -->
     <string name="menu_action_switch_role">Switch role</string>
@@ -98,7 +95,6 @@
     <string name="button_edit">Edit</string>
     <string name="skill_roll_party">Roll for party</string>
     <string name="pick_dc_button">Pick DC</string>
-    <string name="calculate_dc_button">Calculate</string>
     <string name="button_add_skill">Add skill</string>
 
     <!-- ===== Errors ===== -->
@@ -116,9 +112,7 @@
     <string name="result_critical_fail">Critical fail</string>
     <string name="result_label_proficiency">Proficiency:\u0020</string>
     <string name="result_label_modifier">Mod: </string>
-    <string name="result_label_dice_roll">Dice roll:\u0020</string>
     <string name="result_label_check_result">Check result:\u0020</string>
-    <string name="result_label_outcome">Outcome:\u0020</string>
 
     <!-- ===== DC Picker (single, deduped set) ===== -->
     <string name="dc_picker_dialog_title">Pick Difficulty Class</string>
@@ -169,13 +163,9 @@
     <!-- ===== Privacy / Tip dialogs ===== -->
     <string name="dialog_privacy_info">This app does not collect or share any of your data. See our website for more info.</string>
     <string name="dialog_privacy_info_title">Privacy Policy</string>
-    <string name="dialog_privacy_ok">Go to website</string>
 
     <string name="tip_dialog_title">Tip the developer</string>
     <string name="tip_dialog_select">Select your amount\n \nAmount is before taxes, total price in your currency is displayed next to it.</string>
     <string name="tip_dialog_five">€5,-</string>
     <string name="tip_dialog_ten">€10,-</string>
-    <!-- TODO: Remove or change this placeholder text -->
-    <string name="hello_blank_fragment">Hello blank fragment</string>
-
 </resources>

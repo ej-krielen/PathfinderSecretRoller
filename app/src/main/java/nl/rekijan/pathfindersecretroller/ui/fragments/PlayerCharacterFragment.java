@@ -64,7 +64,7 @@ public class PlayerCharacterFragment extends Fragment {
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
-        View view = inflater.inflate(R.layout.fragment_player_join, container, false);
+        View view = inflater.inflate(R.layout.fragment_player_character, container, false);
         AppExtension app = (AppExtension) requireActivity().getApplicationContext();
 
         mSessionCodeEditText = view.findViewById(R.id.session_code_editText);

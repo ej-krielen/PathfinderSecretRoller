@@ -200,7 +200,7 @@ public class CommonUtils {
         return mRng;
     }
 
-    /** Simulates a dice roll with a specific range. */
+    /** Simulates a die roll with a specific range. */
     private int rollDice(int maxRange) {
         return getRng().nextInt(maxRange) + 1;
     }

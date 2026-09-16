@@ -9,7 +9,9 @@ import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
+import androidx.core.view.MenuProvider;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.Lifecycle;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -56,7 +58,6 @@ public class StartFragment extends Fragment implements AppExtension.PlayerDataLi
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setHasOptionsMenu(true);
     }
 
     @Override
@@ -73,6 +74,30 @@ public class StartFragment extends Fragment implements AppExtension.PlayerDataLi
         LinearLayoutManager llm = new LinearLayoutManager(getActivity());
         skillsRecyclerView.setLayoutManager(llm);
         skillsRecyclerView.setAdapter(mAdapter);
+
+        requireActivity().addMenuProvider(new MenuProvider() {
+            @Override
+            public void onCreateMenu (@NonNull Menu menu, @NonNull MenuInflater menuInflater) {
+                menuInflater.inflate(R.menu.menu_start, menu);
+            }
+
+            @Override
+            public boolean onMenuItemSelected (@NonNull MenuItem menuItem) {
+                int itemId = menuItem.getItemId();
+                MainActivity activity = (MainActivity) getActivity();
+                if (activity == null) {
+                    return false;
+                }
+                if (itemId == R.id.menu_action_manage_players) {
+                    activity.replaceFragment(SessionFragment.newInstance());
+                    return true;
+                } else if (itemId == R.id.menu_action_manage_skills) {
+                    activity.replaceFragment(SkillsManagerFragment.newInstance());
+                    return true;
+                }
+                return false;
+            }
+        }, getViewLifecycleOwner(), Lifecycle.State.RESUMED);
 
         return fragmentView;
     }
@@ -98,32 +123,6 @@ public class StartFragment extends Fragment implements AppExtension.PlayerDataLi
             return;
         }
         refreshSkillList();
-    }
-
-    @Override
-    public void onCreateOptionsMenu(@NonNull Menu menu, @NonNull MenuInflater inflater) {
-        inflater.inflate(R.menu.menu_start, menu);
-        super.onCreateOptionsMenu(menu, inflater);
-    }
-
-    @Override
-    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
-        MainActivity activity = (MainActivity) getActivity();
-        if (activity == null) {
-            return super.onOptionsItemSelected(item);
-        }
-
-        int itemId = item.getItemId();
-
-        if (itemId == R.id.menu_action_manage_players) {
-            activity.replaceFragment(SessionFragment.newInstance());
-            return true;
-        } else if (itemId == R.id.menu_action_manage_skills) {
-            activity.replaceFragment(SkillsManagerFragment.newInstance());
-            return true;
-        } else {
-            return super.onOptionsItemSelected(item);
-        }
     }
 
     ////////////////////////////////////////////////////////////////////////////////////////////////

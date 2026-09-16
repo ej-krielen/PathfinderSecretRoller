@@ -3,7 +3,6 @@ package nl.rekijan.pathfindersecretroller.ui.fragments;
 import static nl.rekijan.pathfindersecretroller.AppConstants.PLAYER_MODEL_POSITION;
 
 import android.app.AlertDialog;
-import android.content.DialogInterface;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.Menu;
@@ -16,7 +15,9 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.view.MenuProvider;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.Lifecycle;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -69,7 +70,6 @@ public class EditPlayerFragment extends Fragment {
         if (getArguments() != null) {
             mPosition = getArguments().getInt(PLAYER_MODEL_POSITION);
         }
-        setHasOptionsMenu(true);
     }
 
     @Override
@@ -95,28 +95,27 @@ public class EditPlayerFragment extends Fragment {
             mSkillRecyclerView.smoothScrollToPosition(mAdapter.getItemCount() - 1);
         });
 
+        requireActivity().addMenuProvider(new MenuProvider() {
+            @Override
+            public void onCreateMenu(@NonNull Menu menu, @NonNull MenuInflater menuInflater) {
+                menuInflater.inflate(R.menu.menu_edit_player, menu);
+            }
+
+            @Override
+            public boolean onMenuItemSelected(@NonNull MenuItem menuItem) {
+                int itemId = menuItem.getItemId();
+                if (itemId == R.id.menu_action_save_edit_player) {
+                    savePlayerInfo();
+                    return true;
+                } else if (itemId == R.id.menu_action_remove_edit_player) {
+                    removePlayerConfirm();
+                    return true;
+                }
+                return false;
+            }
+        }, getViewLifecycleOwner(), Lifecycle.State.RESUMED);
+
         return fragmentView;
-    }
-
-    @Override
-    public void onCreateOptionsMenu(@NonNull Menu menu, @NonNull MenuInflater inflater) {
-        inflater.inflate(R.menu.menu_edit_player, menu);
-        super.onCreateOptionsMenu(menu, inflater);
-    }
-
-    @Override
-    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
-        int itemId = item.getItemId();
-
-        if (itemId == R.id.menu_action_save_edit_player) {
-            savePlayerInfo();
-            return true;
-        } else if (itemId == R.id.menu_action_remove_edit_player) {
-            removePlayerConfirm();
-            return true;
-        } else {
-            return super.onOptionsItemSelected(item);
-        }
     }
 
     ////////////////////////////////////////////////////////////////////////////////////////////////
@@ -127,11 +126,7 @@ public class EditPlayerFragment extends Fragment {
         AlertDialog.Builder builder = new AlertDialog.Builder(getActivity(), R.style.AlertDialogStyle);
         builder.setMessage(this.getString(R.string.dialog_delete_message_player))
                 .setTitle(this.getString(R.string.dialog_delete_title_player));
-        builder.setPositiveButton(this.getString(R.string.dialog_about_confirm_deletion), new DialogInterface.OnClickListener() {
-            public void onClick(DialogInterface dialog, int id) {
-                removePlayer();
-            }
-        });
+        builder.setPositiveButton(this.getString(R.string.dialog_about_confirm_deletion), (dialog, id) -> removePlayer());
         builder.setNegativeButton(this.getString(R.string.dialog_cancel), (dialogInterface, i) -> {
         });
 

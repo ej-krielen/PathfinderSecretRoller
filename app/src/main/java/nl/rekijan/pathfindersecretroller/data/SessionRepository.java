@@ -6,6 +6,7 @@ import com.google.firebase.Timestamp;
 import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.FirebaseFirestoreException;
 import com.google.firebase.firestore.ListenerRegistration;
 import com.google.firebase.firestore.QueryDocumentSnapshot;
 
@@ -64,7 +65,8 @@ public class SessionRepository {
     /** Listener for live updates to the player list in a session. */
     public interface PlayersUpdateListener {
         void onPlayersUpdated(List<PlayerModel> players);
-        void onError(Exception e);
+
+        void onError (FirebaseFirestoreException error);
     }
 
     /**
@@ -78,7 +80,7 @@ public class SessionRepository {
         Map<String, Object> sessionData = new HashMap<>();
         sessionData.put(KEY_CREATED_AT, FieldValue.serverTimestamp());
         sessionData.put(KEY_GM_UID, gmUid);
-        sessionData.put(KEY_EXPIRES_AT, calculateExpiryTimestamp(SESSION_RETENTION_DAYS));
+        sessionData.put(KEY_EXPIRES_AT, calculateExpiryTimestamp());
 
         db.collection(COLLECTION_SESSIONS).document(code).set(sessionData)
                 .addOnSuccessListener(unused -> {
@@ -119,7 +121,7 @@ public class SessionRepository {
         Map<String, Object> playerData = new HashMap<>();
         playerData.put(KEY_NAME, player.getName());
         playerData.put(KEY_SKILL_MODELS, player.getSkillModels());
-        playerData.put(KEY_EXPIRES_AT, calculateExpiryTimestamp(SESSION_RETENTION_DAYS));
+        playerData.put(KEY_EXPIRES_AT, calculateExpiryTimestamp());
 
         db.collection(COLLECTION_SESSIONS).document(sessionCode).collection(COLLECTION_PLAYERS).document(playerUid).set(playerData).addOnSuccessListener(unused -> callback.onSuccess()).addOnFailureListener(callback::onFailure);
     }
@@ -166,7 +168,7 @@ public class SessionRepository {
      * Calculates a future Timestamp based on current time plus a given number of days.
      * Used for Firestore TTL (Time To Live) fields.
      */
-    private Timestamp calculateExpiryTimestamp(long days) {
-        return new Timestamp(new Date(System.currentTimeMillis() + TimeUnit.DAYS.toMillis(days)));
+    private Timestamp calculateExpiryTimestamp() {
+        return new Timestamp(new Date(System.currentTimeMillis() + TimeUnit.DAYS.toMillis(SessionRepository.SESSION_RETENTION_DAYS)));
     }
 }

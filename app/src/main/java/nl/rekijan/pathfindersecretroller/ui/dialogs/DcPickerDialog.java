@@ -7,7 +7,6 @@ import static nl.rekijan.pathfindersecretroller.AppConstants.SPELL_RANK_DC;
 
 import android.app.Dialog;
 import android.content.Context;
-import android.content.DialogInterface;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -28,16 +27,21 @@ import nl.rekijan.pathfindersecretroller.R;
 
 /**
  * Dialog for selecting a Difficulty Class (DC) using various Pathfinder 2e rules.
+ * Reports its result back via the Fragment Result API — see {@link #REQUEST_KEY}.
  *
  * @author Erik-Jan Krielen rekijan.apps@gmail.com
  * @since 3-3-2019
  */
 public class DcPickerDialog extends DialogFragment {
     ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Constants
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /** Fragment Result API request key; listen for this to know when a DC has been picked. */
+    public static final String REQUEST_KEY = "dc_picker_request";
+
+    ////////////////////////////////////////////////////////////////////////////////////////////////
     /// Members
     ////////////////////////////////////////////////////////////////////////////////////////////////
-    private DcPickerDialogListener mCallback;
-
     // UI
     private TextView mTvDcValue;
     private MaterialButtonToggleGroup mToggleGroup;
@@ -60,12 +64,6 @@ public class DcPickerDialog extends DialogFragment {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-
-        try {
-            mCallback = (DcPickerDialogListener) getTargetFragment();
-        } catch (ClassCastException e) {
-            throw new ClassCastException("Calling fragment must implement DcPickerDialogListener");
-        }
 
         mPrefs = requireContext().getSharedPreferences(AppConstants.SHARED_PREF_TAG, Context.MODE_PRIVATE);
         // Load persisted state (if any)
@@ -91,15 +89,11 @@ public class DcPickerDialog extends DialogFragment {
 
         return new MaterialAlertDialogBuilder(requireContext(), R.style.AlertDialogStyle)
                 .setView(dialogLayout)
-                .setPositiveButton(R.string.dialog_ok, new DialogInterface.OnClickListener() {
-                    @Override public void onClick(DialogInterface dialogInterface, int i) {
-                        int dc = calculateCurrentDC();
-                        persist(dc);
-                        if (mCallback != null) {
-                            mCallback.onPositiveClick();
-                        }
-                        dismiss();
-                    }
+                .setPositiveButton(R.string.dialog_ok, (dialogInterface, i) -> {
+                    int dc = calculateCurrentDC();
+                    persist(dc);
+                    getParentFragmentManager().setFragmentResult(REQUEST_KEY, new Bundle());
+                    dismiss();
                 })
                 .setNegativeButton(R.string.dialog_cancel, null)
                 .create();
@@ -124,7 +118,6 @@ public class DcPickerDialog extends DialogFragment {
     }
 
     private void setupToggle() {
-        // Preselect current mode
         if (mSource == DcSource.SIMPLE) {
             mToggleGroup.check(R.id.btn_mode_simple);
         } else if (mSource == DcSource.SPELL_RANK) {
@@ -156,7 +149,6 @@ public class DcPickerDialog extends DialogFragment {
     }
 
     private void setupDropdowns() {
-        // Level 0..25
         String[] levels = new String[DC_BY_LEVEL.length];
         for (int i = 0; i < levels.length; i++) {
             levels[i] = String.valueOf(i);
@@ -166,7 +158,6 @@ public class DcPickerDialog extends DialogFragment {
             updateDcPreview();
         });
 
-        // Difficulty labels (match DC_ADJ order)
         String[] diffs = new String[] {
                 getString(R.string.dc_picker_label_ieasy),
                 getString(R.string.dc_picker_label_veasy),
@@ -181,7 +172,6 @@ public class DcPickerDialog extends DialogFragment {
             updateDcPreview();
         });
 
-        // Simple ranks
         String[] simple = new String[] {
                 getString(R.string.rank_untrained) + " (10)",
                 getString(R.string.rank_trained)   + " (15)",
@@ -194,7 +184,6 @@ public class DcPickerDialog extends DialogFragment {
             updateDcPreview();
         });
 
-        // Spell ranks 1..10 with DC preview
         String[] ranks = new String[SPELL_RANK_DC.length];
         for (int i = 0; i < ranks.length; i++) {
             int shownRank = i + 1;
@@ -205,7 +194,6 @@ public class DcPickerDialog extends DialogFragment {
             updateDcPreview();
         });
 
-        // Rarity
         String[] rarities = new String[] {
                 getString(R.string.rarity_common)   + " (+" + RARITY_ADJ[0] + ")",
                 getString(R.string.rarity_uncommon) + " (+" + RARITY_ADJ[1] + ")",
@@ -227,7 +215,6 @@ public class DcPickerDialog extends DialogFragment {
         ArrayAdapter<String> adapter = new ArrayAdapter<>(requireContext(),
                 android.R.layout.simple_list_item_1, items);
         view.setAdapter(adapter);
-        // Set current text
         if (initialIndex >= 0 && initialIndex < items.length) {
             view.setText(items[initialIndex], false);
         }

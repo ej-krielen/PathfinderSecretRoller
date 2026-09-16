@@ -12,6 +12,7 @@ import android.util.Log;
 
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.firestore.FirebaseFirestoreException;
 import com.google.firebase.firestore.ListenerRegistration;
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
@@ -48,13 +49,16 @@ public class AppExtension extends Application {
     private final List<PlayerDataListener> mPlayerDataListeners = new ArrayList<>();
 
     ////////////////////////////////////////////////////////////////////////////////////////////////
-    /// Methods
+    /// Callback interface
     ////////////////////////////////////////////////////////////////////////////////////////////////
     /** Callback interface for player data changes. */
     public interface PlayerDataListener {
         void onPlayerDataChanged();
     }
 
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Session listener
+    ////////////////////////////////////////////////////////////////////////////////////////////////
     /**
      * Attaches a live players listener for the given session, so player
      * updates keep arriving no matter which screen the GM is currently on.
@@ -74,8 +78,8 @@ public class AppExtension extends Application {
             }
 
             @Override
-            public void onError(Exception e) {
-                // Session-level errors surface via the GM screen's own UI
+            public void onError (FirebaseFirestoreException error) {
+                    // Session-level errors surface via the GM screen's own UI
             }
         });
     }
@@ -88,6 +92,9 @@ public class AppExtension extends Application {
         }
     }
 
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Player data listeners
+    ////////////////////////////////////////////////////////////////////////////////////////////////
     /**
      * Adds a listener for player data changes.
      *
@@ -106,9 +113,10 @@ public class AppExtension extends Application {
         mPlayerDataListeners.remove(listener);
     }
 
-    /**
-     * Saves skill and player list data to SharedPreferences.
-     */
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Save and load data
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /** Saves skill and player list data to SharedPreferences. */
     public void saveData() {
         SharedPreferences sharedPreferences = this.getSharedPreferences(SHARED_PREF_TAG, Context.MODE_PRIVATE);
         SharedPreferences.Editor editor = sharedPreferences.edit();
@@ -124,42 +132,6 @@ public class AppExtension extends Application {
         editor.putString(GSON_TAG_PLAYER_LIST, jsonPlayerList);
 
         editor.apply();
-    }
-
-    public void setDCValue(int dc) {
-        mPreferences.setDCValue(dc);
-    }
-
-    public int getDCValue() {
-        return mPreferences.getDCValue();
-    }
-
-    public void setDCLevel(int level) {
-        mPreferences.setDCLevel(level);
-    }
-
-    public int getDCLevel() {
-        return mPreferences.getDCLevel();
-    }
-
-    public void setDCDifficulty(int dc) {
-        mPreferences.setDCDifficulty(dc);
-    }
-
-    public int getDCDifficulty() {
-        return mPreferences.getDCDifficulty();
-    }
-
-    public void setActionBarTitle(String title) {
-        this.mTitle = title;
-    }
-
-    public String getUserRole() {
-        return mPreferences.getUserRole();
-    }
-
-    public void setUserRole(String role) {
-        mPreferences.setUserRole(role);
     }
 
     /**
@@ -185,46 +157,6 @@ public class AppExtension extends Application {
         SharedPreferences.Editor editor = sharedPreferences.edit();
         editor.putString(GSON_TAG_MY_PLAYER, new Gson().toJson(player));
         editor.apply();
-    }
-
-    public SkillListAdapter getSkillAdapter() {
-        return mSkillListAdapter;
-    }
-
-    public void setSkillAdapter(SkillListAdapter skillListAdapter) {
-        this.mSkillListAdapter = skillListAdapter;
-    }
-
-    public PlayerAdapter getPlayerAdapter() {
-        return mPlayerAdapter;
-    }
-
-    public void setPlayerAdapter(PlayerAdapter playerAdapter) {
-        this.mPlayerAdapter = playerAdapter;
-    }
-
-    public String getActionBarTitle() {
-        return mTitle;
-    }
-
-    public boolean showBackNavigation() {
-        return mShowBackNavigation;
-    }
-
-    public void setShowBackNavigation(boolean showBackNavigation) {
-        this.mShowBackNavigation = showBackNavigation;
-    }
-
-    public String getCurrentSessionCode() {
-        return mPreferences.getCurrentSessionCode();
-    }
-
-    public void setCurrentSessionCode(String code) {
-        mPreferences.setCurrentSessionCode(code);
-    }
-
-    public FirebaseAuth getAuth() {
-        return mAuth;
     }
 
     ////////////////////////////////////////////////////////////////////////////////////////////////
@@ -327,5 +259,84 @@ public class AppExtension extends Application {
         for (PlayerDataListener listener : new ArrayList<>(mPlayerDataListeners)) {
             listener.onPlayerDataChanged();
         }
+    }
+
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Getters and setters
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    public SkillListAdapter getSkillAdapter() {
+        return mSkillListAdapter;
+    }
+
+    public void setSkillAdapter(SkillListAdapter skillListAdapter) {
+        this.mSkillListAdapter = skillListAdapter;
+    }
+
+    public PlayerAdapter getPlayerAdapter() {
+        return mPlayerAdapter;
+    }
+
+    public void setPlayerAdapter(PlayerAdapter playerAdapter) {
+        this.mPlayerAdapter = playerAdapter;
+    }
+
+    public FirebaseAuth getAuth() {
+        return mAuth;
+    }
+
+    public String getActionBarTitle() {
+        return mTitle;
+    }
+
+    public void setActionBarTitle(String title) {
+        this.mTitle = title;
+    }
+
+    public boolean showBackNavigation() {
+        return mShowBackNavigation;
+    }
+
+    public void setShowBackNavigation(boolean showBackNavigation) {
+        this.mShowBackNavigation = showBackNavigation;
+    }
+
+    public String getUserRole() {
+        return mPreferences.getUserRole();
+    }
+
+    public void setUserRole(String role) {
+        mPreferences.setUserRole(role);
+    }
+
+    public String getCurrentSessionCode() {
+        return mPreferences.getCurrentSessionCode();
+    }
+
+    public void setCurrentSessionCode(String code) {
+        mPreferences.setCurrentSessionCode(code);
+    }
+
+    public int getDCValue() {
+        return mPreferences.getDCValue();
+    }
+
+    public void setDCValue(int dc) {
+        mPreferences.setDCValue(dc);
+    }
+
+    public int getDCLevel() {
+        return mPreferences.getDCLevel();
+    }
+
+    public void setDCLevel(int level) {
+        mPreferences.setDCLevel(level);
+    }
+
+    public int getDCDifficulty() {
+        return mPreferences.getDCDifficulty();
+    }
+
+    public void setDCDifficulty(int dc) {
+        mPreferences.setDCDifficulty(dc);
     }
 }

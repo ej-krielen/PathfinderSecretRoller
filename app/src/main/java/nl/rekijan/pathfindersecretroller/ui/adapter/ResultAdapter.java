@@ -133,15 +133,15 @@ public class ResultAdapter extends RecyclerView.Adapter<ResultAdapter.PlayerView
     ////////////////////////////////////////////////////////////////////////////////////////////////
     /** ViewHolder for displaying single player roll results. */
     public static class PlayerViewHolder extends RecyclerView.ViewHolder {
-        CardView resultCardView;
-        TextView playerNameTextView;
-        MaterialButton rerollPlayerButton;
-        TextView outcomeTextView;
-        TextView d20ValueTextView;
-        TextView checkValueTextView;
-        TextView proficiencyValueTextView;
-        TextView modValueTextView;
-        ImageView d20Icon;
+        final CardView resultCardView;
+        final TextView playerNameTextView;
+        final MaterialButton rerollPlayerButton;
+        final TextView outcomeTextView;
+        final TextView d20ValueTextView;
+        final TextView checkValueTextView;
+        final TextView proficiencyValueTextView;
+        final TextView modValueTextView;
+        final ImageView d20Icon;
 
         PlayerViewHolder(View itemView) {
             super(itemView);

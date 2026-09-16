@@ -199,11 +199,11 @@ public class DetailedSkillAdapter extends RecyclerView.Adapter<DetailedSkillAdap
     ////////////////////////////////////////////////////////////////////////////////////////////////
     /** ViewHolder for skill rows. */
     public static class SkillViewHolder extends RecyclerView.ViewHolder {
-        CardView skillCardView;
-        EditText skillNameEditText;
-        Spinner skillProficiencySpinner;
-        EditText skillModifierEditText;
-        ImageButton skillDeleteButton;
+        final CardView skillCardView;
+        final EditText skillNameEditText;
+        final Spinner skillProficiencySpinner;
+        final EditText skillModifierEditText;
+        final ImageButton skillDeleteButton;
 
         SkillViewHolder(View itemView) {
             super(itemView);

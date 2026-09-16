@@ -15,7 +15,7 @@ public class SkillModel implements Parcelable {
     ////////////////////////////////////////////////////////////////////////////////////////////////
     /// Constants
     ////////////////////////////////////////////////////////////////////////////////////////////////
-    public static final Creator<SkillModel> CREATOR = new Creator<SkillModel>() {
+    public static final Creator<SkillModel> CREATOR = new Creator<>() {
         @Override
         public SkillModel createFromParcel(Parcel in) {
             return new SkillModel(in);

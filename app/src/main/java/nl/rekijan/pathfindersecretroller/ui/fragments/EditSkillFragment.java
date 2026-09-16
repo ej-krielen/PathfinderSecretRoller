@@ -16,7 +16,9 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.view.MenuProvider;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.Lifecycle;
 
 import nl.rekijan.pathfindersecretroller.AppExtension;
 import nl.rekijan.pathfindersecretroller.MainActivity;
@@ -64,7 +66,6 @@ public class EditSkillFragment extends Fragment {
         if (getArguments() != null) {
             mPosition = getArguments().getInt(SKILL_MODEL_POSITION);
         }
-        setHasOptionsMenu(true);
     }
 
     @Override
@@ -76,28 +77,28 @@ public class EditSkillFragment extends Fragment {
         SkillModel skill = app.getSkillAdapter().getSkills().get(mPosition);
         mSkillNameEditText.setText(skill.getName());
 
+
+        requireActivity().addMenuProvider(new MenuProvider() {
+            @Override
+            public void onCreateMenu(@NonNull Menu menu, @NonNull MenuInflater menuInflater) {
+                menuInflater.inflate(R.menu.menu_edit_skill, menu);
+            }
+
+            @Override
+            public boolean onMenuItemSelected(@NonNull MenuItem menuItem) {
+                int itemId = menuItem.getItemId();
+                if (itemId == R.id.menu_action_save_edit_skill) {
+                    saveSkillInfo();
+                    return true;
+                } else if (itemId == R.id.menu_action_delete_edit_skill) {
+                    deleteSkillConfirm();
+                    return true;
+                }
+                return false;
+            }
+        }, getViewLifecycleOwner(), Lifecycle.State.RESUMED);
+
         return fragmentView;
-    }
-
-    @Override
-    public void onCreateOptionsMenu(@NonNull Menu menu, @NonNull MenuInflater inflater) {
-        inflater.inflate(R.menu.menu_edit_skill, menu);
-        super.onCreateOptionsMenu(menu, inflater);
-    }
-
-    @Override
-    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
-        int itemId = item.getItemId();
-
-        if (itemId == R.id.menu_action_save_edit_skill) {
-            saveSkillInfo();
-            return true;
-        } else if (itemId == R.id.menu_action_delete_edit_skill) {
-            deleteSkillConfirm();
-            return true;
-        } else {
-            return super.onOptionsItemSelected(item);
-        }
     }
 
     ////////////////////////////////////////////////////////////////////////////////////////////////
@@ -114,11 +115,7 @@ public class EditSkillFragment extends Fragment {
         AlertDialog.Builder builder = new AlertDialog.Builder(getActivity(), R.style.AlertDialogStyle);
         builder.setMessage(this.getString(R.string.dialog_delete_message_skill))
                 .setTitle(this.getString(R.string.dialog_delete_title_skill));
-        builder.setPositiveButton(this.getString(R.string.dialog_about_confirm_deletion), new DialogInterface.OnClickListener() {
-            public void onClick(DialogInterface dialog, int id) {
-                deleteSkill();
-            }
-        });
+        builder.setPositiveButton(this.getString(R.string.dialog_about_confirm_deletion), (dialog, id) -> deleteSkill());
         builder.setNegativeButton(this.getString(R.string.dialog_cancel), (dialogInterface, i) -> {
         });
 
