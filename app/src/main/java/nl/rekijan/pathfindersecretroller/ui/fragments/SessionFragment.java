@@ -202,6 +202,7 @@ public class SessionFragment extends Fragment {
         app.attachSessionListener(sessionCode);
         updateSessionStatusUI();
         requireActivity().invalidateMenu();
+        app.getPlayerAdapter().notifyDataSetChanged();
     }
 
     /** Creates a new session on Firestore and clears the local player list. */
@@ -227,6 +228,7 @@ public class SessionFragment extends Fragment {
                 app.attachSessionListener(sessionCode);
                 updateSessionStatusUI();
                 requireActivity().invalidateMenu();
+                app.getPlayerAdapter().notifyDataSetChanged();
             }
 
             @Override
@@ -272,6 +274,7 @@ public class SessionFragment extends Fragment {
         app.setCurrentSessionCode(null);
         updateSessionStatusUI();
         requireActivity().invalidateMenu();
+        app.getPlayerAdapter().notifyDataSetChanged();
         Toast.makeText(app, R.string.status_session_stopped, Toast.LENGTH_SHORT).show();
     }
 

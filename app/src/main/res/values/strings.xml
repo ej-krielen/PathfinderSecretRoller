@@ -57,6 +57,7 @@
     <string name="status_send_failure">Couldn\'t send, please check the session code and try again.</string>
     <string name="error_not_signed_in">Still connecting, please try again in a moment.</string>
     <string name="dialog_delete_message_skill_character">Are you sure you want to remove \u201c%1$s\u201d from your character? There is no recovery.</string>
+    <string name="hint_skill_name">Skill name</string>
 
     <!-- ===== GM screen ===== -->
     <string name="menu_action_reconnect_session">Reconnect session</string>
@@ -96,6 +97,7 @@
     <string name="skill_roll_party">Roll for party</string>
     <string name="pick_dc_button">Pick DC</string>
     <string name="button_add_skill">Add skill</string>
+    <string name="button_view">View</string>
 
     <!-- ===== Errors ===== -->
     <string name="error_name_not_unique">Name was not saved: Name was not unique or was empty</string>

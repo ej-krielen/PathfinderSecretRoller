@@ -160,7 +160,7 @@ public class MainActivity extends AppCompatActivity {
             getSupportActionBar().setDisplayHomeAsUpEnabled(showBack);
             ((AppExtension) getApplicationContext()).setShowBackNavigation(showBack);
         }
-        getSupportFragmentManager().popBackStack();
+        getSupportFragmentManager().popBackStackImmediate();
         AppExtension app = (AppExtension) getApplicationContext();
         setActionBarTitle(app.getActionBarTitle());
         if (getSupportActionBar() != null

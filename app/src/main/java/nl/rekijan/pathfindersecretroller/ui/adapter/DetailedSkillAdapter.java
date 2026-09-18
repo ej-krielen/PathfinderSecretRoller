@@ -1,6 +1,7 @@
 package nl.rekijan.pathfindersecretroller.ui.adapter;
 
 import android.app.AlertDialog;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -9,6 +10,7 @@ import android.widget.ArrayAdapter;
 import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.Spinner;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.cardview.widget.CardView;
@@ -146,8 +148,22 @@ public class DetailedSkillAdapter extends RecyclerView.Adapter<DetailedSkillAdap
                 mApp.getString(R.string.proficiency_legendary)
         };
 
-        ArrayAdapter<String> difficultySpinnerAdapter =
-                new ArrayAdapter<>(mApp, R.layout.spinner_item, difficulty);
+        // Shows only the first letter (U/T/E/M/L, the community shorthand) in the
+        // closed spinner, but the full proficiency name once the dropdown is open.
+        ArrayAdapter<String> difficultySpinnerAdapter = new ArrayAdapter<String>(mApp, R.layout.spinner_item, difficulty) {
+            @NonNull
+            @Override
+            public View getView(int position, View convertView, @NonNull ViewGroup parent) {
+                View view = super.getView(position, convertView, parent);
+                if (view instanceof TextView) {
+                    TextView textView = (TextView) view;
+                    textView.setText(String.valueOf(difficulty[position].charAt(0)));
+                    textView.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+                }
+                return view;
+            }
+        };
+
         difficultySpinnerAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         holder.skillProficiencySpinner.setAdapter(difficultySpinnerAdapter);
 

@@ -9,11 +9,10 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.cardview.widget.CardView;
-import androidx.recyclerview.widget.DiffUtil;
+import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.RecyclerView;
 
 import java.util.ArrayList;
@@ -24,6 +23,7 @@ import nl.rekijan.pathfindersecretroller.MainActivity;
 import nl.rekijan.pathfindersecretroller.R;
 import nl.rekijan.pathfindersecretroller.models.PlayerModel;
 import nl.rekijan.pathfindersecretroller.ui.fragments.EditPlayerFragment;
+import nl.rekijan.pathfindersecretroller.ui.fragments.ViewPlayerFragment;
 
 /**
  * Custom RecyclerView.Adapter for the PlayerModel class.
@@ -107,37 +107,13 @@ public class PlayerAdapter extends RecyclerView.Adapter<PlayerAdapter.PlayerView
     }
 
     /**
-     * Updates the player list using DiffUtil for better performance and animations.
+     * Replaces the current player list and refreshes the adapter.
      *
      * @param newPlayers The new list of players.
      */
     public void setPlayers(List<PlayerModel> newPlayers) {
-        DiffUtil.DiffResult diffResult = DiffUtil.calculateDiff(new DiffUtil.Callback() {
-            @Override
-            public int getOldListSize() {
-                return mPlayers.size();
-            }
-
-            @Override
-            public int getNewListSize() {
-                return newPlayers.size();
-            }
-
-            @Override
-            public boolean areItemsTheSame(int oldItemPosition, int newItemPosition) {
-                return mPlayers.get(oldItemPosition).getName().equals(newPlayers.get(newItemPosition).getName());
-            }
-
-            @Override
-            public boolean areContentsTheSame(int oldItemPosition, int newItemPosition) {
-                PlayerModel oldP = mPlayers.get(oldItemPosition);
-                PlayerModel newP = newPlayers.get(newItemPosition);
-                return oldP.getName().equals(newP.getName()) &&
-                        oldP.getSkillModels().size() == newP.getSkillModels().size();
-            }
-        });
-        this.mPlayers = new ArrayList<>(newPlayers);
-        diffResult.dispatchUpdatesTo(this);
+        mPlayers = new ArrayList<>(newPlayers);
+        notifyDataSetChanged();
     }
 
     ////////////////////////////////////////////////////////////////////////////////////////////////
@@ -160,24 +136,29 @@ public class PlayerAdapter extends RecyclerView.Adapter<PlayerAdapter.PlayerView
         final PlayerModel player = mPlayers.get(position);
         holder.playerNameTextView.setText(player.getName());
 
-        holder.editPlayerButton.setOnClickListener(v -> {
-            Activity activity = findActivity(v.getContext());
-            if (!(activity instanceof MainActivity)) {
-                Log.w("PlayerAdapter", "Host activity is not MainActivity: " +
-                        (activity == null ? "null" : activity.getClass().getSimpleName()));
-                return;
-            }
+        Activity activity = findActivity(holder.itemView.getContext());
+        boolean sessionActive = activity instanceof MainActivity
+                && ((AppExtension) activity.getApplicationContext()).getCurrentSessionCode() != null;
+        holder.editPlayerButton.setText(sessionActive ? R.string.button_view : R.string.button_edit);
 
-            AppExtension app = (AppExtension) activity.getApplicationContext();
-            if (app.getCurrentSessionCode() != null) {
-                Toast.makeText(app, R.string.error_edit_player_during_session, Toast.LENGTH_LONG).show();
+        holder.editPlayerButton.setOnClickListener(v -> {
+            Activity clickActivity = findActivity(v.getContext());
+            if (!(clickActivity instanceof MainActivity)) {
+                Log.w("PlayerAdapter", "Host activity is not MainActivity: " +
+                        (clickActivity == null ? "null" : clickActivity.getClass().getSimpleName()));
                 return;
             }
 
             int pos = holder.getBindingAdapterPosition();
-            if (pos != RecyclerView.NO_POSITION) {
-                ((MainActivity) activity).replaceFragment(EditPlayerFragment.newInstance(pos));
+            if (pos == RecyclerView.NO_POSITION) {
+                return;
             }
+
+            AppExtension app = (AppExtension) clickActivity.getApplicationContext();
+            Fragment target = app.getCurrentSessionCode() != null
+                    ? ViewPlayerFragment.newInstance(pos)
+                    : EditPlayerFragment.newInstance(pos);
+            ((MainActivity) clickActivity).replaceFragment(target);
         });
     }
 
