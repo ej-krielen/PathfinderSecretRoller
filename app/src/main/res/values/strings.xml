@@ -54,7 +54,6 @@
     <string name="status_code_copied">Code copied to clipboard</string>
     <string name="share_session_code_text">%1$s</string>
 
-    <string name="error_add_player_during_session">Can\'t add a player manually while a session is active</string>
     <string name="error_manage_skills_during_session">Can\'t modify skills while a session is active</string>
 
     <!-- ===== Player connect ===== -->
@@ -76,6 +75,8 @@
     <string name="menu_action_reconnect_session">Reconnect session</string>
     <string name="dialog_reconnect_session_title">Reconnect to session</string>
     <string name="status_connecting_session">Connecting…</string>
+    <string name="menu_title_add_manual_player">Add manual player</string>
+    <string name="player_manual_suffix">(manual)</string>
 
     <!-- ===== Switch role ===== -->
     <string name="menu_action_switch_role">Switch role</string>
@@ -184,4 +185,9 @@
     <string name="tip_dialog_select">Select your amount\n \nAmount is before taxes, total price in your currency is displayed next to it.</string>
     <string name="tip_dialog_five">€5,-</string>
     <string name="tip_dialog_ten">€10,-</string>
+
+    <!-- Manual -->
+    <string name="nav_manual">How to use</string>
+    <string name="manual_title">How to use Secret Roller</string>
+    <string name="manual_text">Secret Roller rolls secret checks for you, so your players never see the result. Pick your role first; you can switch it any time from the menu.\n\n<b>GM without a session</b>\nEverything stays on your device and works offline. Add your players and their skills yourself, and keep their proficiencies and modifiers up to date.\n\n<b>GM with a session</b>\nChoose <i>Start session</i> in the menu. The app creates a code; share it with your players. Each player picks the Player role, enters the code, fills in their own character and taps <i>Send to GM</i>. Their character then appears on your screen. When a player sends again, their character is updated.\n\nWhile a session is running you can\'t edit skills or the players who joined. Someone without the app can still take part: tap <i>+</i> to add a manual player and fill in their character yourself. Manual players stay after the session ends. <i>Stop session</i> brings back the other players you had before. A session needs an internet connection.\n\n<b>Player</b>\nFill in your character (name, skills, proficiency and modifier), enter the code your GM gave you and tap <i>Send to GM</i>. Your character is saved on your device, so you only need to enter a new code next time.</string>
 </resources>

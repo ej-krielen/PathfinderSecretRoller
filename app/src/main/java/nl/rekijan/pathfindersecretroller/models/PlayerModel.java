@@ -52,6 +52,9 @@ public class PlayerModel implements Parcelable {
     @SerializedName("skillModels")
     private ArrayList<SkillModel> skillModels = new ArrayList<>();
 
+    @SerializedName("manual")
+    private boolean manual;
+
     ////////////////////////////////////////////////////////////////////////////////////////////////
     /// Constructor
     ////////////////////////////////////////////////////////////////////////////////////////////////
@@ -85,6 +88,7 @@ public class PlayerModel implements Parcelable {
         int degreeOrdinal = in.readInt();
         degreeOfSuccess = degreeOrdinal >= 0 ? AppConstants.DegreeOfSuccess.values()[degreeOrdinal] : null;
         skillModels = in.createTypedArrayList(SkillModel.CREATOR);
+        manual = in.readInt() == 1;
     }
 
     ////////////////////////////////////////////////////////////////////////////////////////////////
@@ -169,6 +173,21 @@ public class PlayerModel implements Parcelable {
         this.skillModels = skillModels;
     }
 
+    /**
+     * Whether this is a manual player: someone the GM maintains by hand (for example a player
+     * without the app). Manual players are kept when a session starts or updates, and are only
+     * stored on the GM's device; they are never written to or read from Firestore.
+     */
+    @Exclude
+    public boolean isManual() {
+        return manual;
+    }
+
+    @Exclude
+    public void setManual(boolean manual) {
+        this.manual = manual;
+    }
+
     ////////////////////////////////////////////////////////////////////////////////////////////////
     /// Override methods
     ////////////////////////////////////////////////////////////////////////////////////////////////
@@ -185,5 +204,6 @@ public class PlayerModel implements Parcelable {
         parcel.writeInt(naturalRoll);
         parcel.writeInt(degreeOfSuccess != null ? degreeOfSuccess.ordinal() : -1);
         parcel.writeTypedList(skillModels);
+        parcel.writeInt(manual ? 1 : 0);
     }
 }

@@ -76,7 +76,21 @@ public class AppExtension extends Application {
         mSessionListener = mSessionRepository.listenToPlayers(sessionCode, new SessionRepository.PlayersUpdateListener() {
             @Override
             public void onPlayersUpdated(List<PlayerModel> players) {
-                getPlayerAdapter().setPlayers(players);
+                // Manual players come first and are kept as they are; the players who joined the
+                // session replace the previous session players. Manual players first keeps their
+                // positions stable, because the edit screens work on a list position.
+                ArrayList<PlayerModel> merged = new ArrayList<>();
+                for (PlayerModel existing : getPlayerAdapter().getPlayers()) {
+                    if (existing.isManual()) {
+                        merged.add(existing);
+                    }
+                }
+                for (PlayerModel sessionPlayer : players) {
+                    // Never trust the flag for players that came from Firestore
+                    sessionPlayer.setManual(false);
+                    merged.add(sessionPlayer);
+                }
+                getPlayerAdapter().setPlayers(merged);
                 saveData();
                 notifyPlayerDataChanged();
             }
@@ -275,7 +289,23 @@ public class AppExtension extends Application {
     }
 
     /**
-     * Puts the backed-up local players back and removes the backup.
+     * Removes every player except the manual ones, right before a new session loads its players.
+     * Manual players stay in the list, so the GM keeps the players who don't use the app.
+     */
+    public void clearNonManualPlayers() {
+        ArrayList<PlayerModel> keep = new ArrayList<>();
+        for (PlayerModel p : mPlayerAdapter.getPlayers()) {
+            if (p.isManual()) {
+                keep.add(p);
+            }
+        }
+        mPlayerAdapter.setPlayers(keep);
+    }
+
+    /**
+     * Puts the backed-up local players back and removes the backup. Manual players are not taken
+     * from the backup but from the current list, because they may have been added, edited or
+     * removed during the session. They are listed first.
      *
      * @return True if a backup was restored, false if there was none.
      */
@@ -287,11 +317,24 @@ public class AppExtension extends Application {
         }
         Type type = new TypeToken<ArrayList<PlayerModel>>() {
         }.getType();
-        ArrayList<PlayerModel> players = new Gson().fromJson(json, type);
-        if (players == null) {
+        ArrayList<PlayerModel> backup = new Gson().fromJson(json, type);
+        if (backup == null) {
             return false;
         }
-        mPlayerAdapter.setPlayers(players);
+
+        ArrayList<PlayerModel> restored = new ArrayList<>();
+        for (PlayerModel current : mPlayerAdapter.getPlayers()) {
+            if (current.isManual()) {
+                restored.add(current);
+            }
+        }
+        for (PlayerModel saved : backup) {
+            if (!saved.isManual()) {
+                restored.add(saved);
+            }
+        }
+
+        mPlayerAdapter.setPlayers(restored);
         sharedPreferences.edit().remove(GSON_TAG_LOCAL_PLAYERS_BACKUP).apply();
         saveData();
         notifyPlayerDataChanged();

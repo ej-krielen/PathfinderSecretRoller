@@ -9,7 +9,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageButton;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -19,6 +18,8 @@ import androidx.fragment.app.Fragment;
 import androidx.lifecycle.Lifecycle;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+
+import java.util.ArrayList;
 
 import nl.rekijan.pathfindersecretroller.AppExtension;
 import nl.rekijan.pathfindersecretroller.R;
@@ -30,6 +31,7 @@ import nl.rekijan.pathfindersecretroller.utilities.CommonUtils;
 
 /**
  * Fragment to manage the active session and players list.
+ * During a session the players who joined are view-only; the GM can still add manual players.
  *
  * @author Erik-Jan Krielen ej.krielen@gmail.com
  * @since 4-3-2019
@@ -78,6 +80,10 @@ public class SessionFragment extends Fragment {
         mSessionShareButton = fragmentView.findViewById(R.id.session_share_button);
         mSessionStatusRow = fragmentView.findViewById(R.id.session_status_row);
 
+        String activeSessionCode = app.getCurrentSessionCode();
+        if (activeSessionCode != null) {
+            app.attachSessionListener(activeSessionCode);
+        }
         updateSessionStatusUI();
 
         // Refresh this screen whenever the session state changes, whoever changed it
@@ -86,6 +92,7 @@ public class SessionFragment extends Fragment {
                 return;
             }
             updateSessionStatusUI();
+            requireActivity().invalidateMenu();
             app.getPlayerAdapter().notifyDataSetChanged();
         };
         app.getSessionManager().addStateListener(mStateListener);
@@ -94,6 +101,17 @@ public class SessionFragment extends Fragment {
             @Override
             public void onCreateMenu(@NonNull Menu menu, @NonNull MenuInflater menuInflater) {
                 menuInflater.inflate(R.menu.menu_players, menu);
+            }
+
+            @Override
+            public void onPrepareMenu(@NonNull Menu menu) {
+                MenuItem addItem = menu.findItem(R.id.menu_action_add_player);
+                if (addItem != null) {
+                    boolean sessionActive = app.getCurrentSessionCode() != null;
+                    addItem.setTitle(sessionActive
+                            ? R.string.menu_title_add_manual_player
+                            : R.string.menu_title_add_player);
+                }
             }
 
             @Override
@@ -120,15 +138,11 @@ public class SessionFragment extends Fragment {
     /// Private helpers
     ////////////////////////////////////////////////////////////////////////////////////////////////
     /**
-     * Adds a new player with a unique default name and the master skill list.
+     * Adds a new player with a unique default name and the master skill list. During a session
+     * the new player is a manual player: it stays when session players come and go.
      */
     private void addPlayer() {
         AppExtension app = (AppExtension) requireActivity().getApplicationContext();
-
-        if (app.getCurrentSessionCode() != null) {
-            Toast.makeText(app, R.string.error_add_player_during_session, Toast.LENGTH_LONG).show();
-            return;
-        }
 
         String playerName;
         int itemCount = app.getPlayerAdapter().getItemCount() + 1;
@@ -139,10 +153,29 @@ public class SessionFragment extends Fragment {
         } while (!CommonUtils.getInstance().isPlayerNameUnique(playerName, app.getPlayerAdapter().getPlayers()));
 
         PlayerModel playerModel = new PlayerModel(playerName);
+        playerModel.setManual(app.getCurrentSessionCode() != null);
         for (SkillModel s : app.getSkillAdapter().getSkills()) {
             playerModel.getSkillModels().add(new SkillModel(s.getName()));
         }
-        app.getPlayerAdapter().add(playerModel);
+
+        if (playerModel.isManual()) {
+            // Manual players go first, so their positions don't shift when session players join
+            ArrayList<PlayerModel> reordered = new ArrayList<>();
+            for (PlayerModel existing : app.getPlayerAdapter().getPlayers()) {
+                if (existing.isManual()) {
+                    reordered.add(existing);
+                }
+            }
+            reordered.add(playerModel);
+            for (PlayerModel existing : app.getPlayerAdapter().getPlayers()) {
+                if (!existing.isManual()) {
+                    reordered.add(existing);
+                }
+            }
+            app.getPlayerAdapter().setPlayers(reordered);
+        } else {
+            app.getPlayerAdapter().add(playerModel);
+        }
         app.saveData();
     }
 

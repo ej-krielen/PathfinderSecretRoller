@@ -134,12 +134,18 @@ public class PlayerAdapter extends RecyclerView.Adapter<PlayerAdapter.PlayerView
     @Override
     public void onBindViewHolder(@NonNull PlayerViewHolder holder, final int position) {
         final PlayerModel player = mPlayers.get(position);
-        holder.playerNameTextView.setText(player.getName());
+
+        String displayName = player.isManual()
+                ? player.getName() + " " + holder.itemView.getContext().getString(R.string.player_manual_suffix)
+                : player.getName();
+        holder.playerNameTextView.setText(displayName);
 
         Activity activity = findActivity(holder.itemView.getContext());
         boolean sessionActive = activity instanceof MainActivity
                 && ((AppExtension) activity.getApplicationContext()).getCurrentSessionCode() != null;
-        holder.editPlayerButton.setText(sessionActive ? R.string.button_view : R.string.button_edit);
+        // Players who joined the session are view-only; manual players stay editable
+        boolean viewOnly = sessionActive && !player.isManual();
+        holder.editPlayerButton.setText(viewOnly ? R.string.button_view : R.string.button_edit);
 
         holder.editPlayerButton.setOnClickListener(v -> {
             Activity clickActivity = findActivity(v.getContext());
@@ -155,7 +161,8 @@ public class PlayerAdapter extends RecyclerView.Adapter<PlayerAdapter.PlayerView
             }
 
             AppExtension app = (AppExtension) clickActivity.getApplicationContext();
-            Fragment target = app.getCurrentSessionCode() != null
+            boolean viewOnlyNow = app.getCurrentSessionCode() != null && !mPlayers.get(pos).isManual();
+            Fragment target = viewOnlyNow
                     ? ViewPlayerFragment.newInstance(pos)
                     : EditPlayerFragment.newInstance(pos);
             ((MainActivity) clickActivity).replaceFragment(target);

@@ -178,6 +178,13 @@
         android:text="@string/nav_group_misc" />
 
     <TextView
+        android:id="@+id/nav_manual"
+        style="@style/Widget.SecretRoller.NavItem"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/nav_manual" />
+
+    <TextView
         android:id="@+id/nav_privacy"
         style="@style/Widget.SecretRoller.NavItem"
         android:layout_width="match_parent"

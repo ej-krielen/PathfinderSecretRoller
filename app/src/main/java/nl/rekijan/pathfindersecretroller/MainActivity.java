@@ -263,6 +263,7 @@ public class MainActivity extends AppCompatActivity {
             }
         });
         bindDrawerAction(header, R.id.nav_about, () -> CommonUtils.getInstance().aboutInfo(this));
+        bindDrawerAction(header, R.id.nav_manual, this::showManual);
     }
 
     /** Closes the drawer and then runs the action. */
@@ -437,5 +438,14 @@ public class MainActivity extends AppCompatActivity {
         AppExtension app = (AppExtension) getApplicationContext();
         app.setShowBackNavigation(false);
         setActionBarTitle(getString(R.string.title_activity_main));
+    }
+
+    /** Shows the short manual; the dialog scrolls by itself when the text is long. */
+    private void showManual() {
+        new AlertDialog.Builder(this, R.style.AlertDialogStyle)
+                .setTitle(R.string.manual_title)
+                .setMessage(getText(R.string.manual_text))
+                .setPositiveButton(android.R.string.ok, null)
+                .show();
     }
 }

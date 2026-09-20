@@ -76,7 +76,7 @@ public class SessionManager {
             @Override
             public void onSuccess(String sessionCode) {
                 mApp.backupLocalPlayers();
-                mApp.getPlayerAdapter().clear();
+                mApp.clearNonManualPlayers();
                 mApp.setCurrentSessionCode(sessionCode);
                 mApp.attachSessionListener(sessionCode);
                 notifyStateChanged();
