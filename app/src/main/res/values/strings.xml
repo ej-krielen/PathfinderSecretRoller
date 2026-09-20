@@ -20,6 +20,20 @@
     <string name="action_privacy">Privacy Policy</string>
     <string name="action_tip">Tip the dev</string>
 
+    <!-- Navigation drawer   -->
+    <string name="nav_drawer_open">Open navigation drawer</string>
+    <string name="nav_drawer_close">Close navigation drawer</string>
+    <string name="nav_current_role">Role: %1$s</string>
+    <string name="nav_role_gm">GM</string>
+    <string name="nav_role_player">Player</string>
+    <string name="nav_role_none">No role chosen yet</string>
+    <string name="nav_view_players">View players</string>
+    <string name="nav_view_skills">View skills</string>
+    <string name="nav_group_misc">Misc</string>
+    <string name="nav_category_session">Session</string>
+    <string name="nav_category_characters">Characters</string>
+    <string name="nav_home_gm">Roll skills</string>
+
     <!-- ===== Choose role ===== -->
     <string name="role_choice_gm">I am the GM</string>
     <string name="role_choice_player">I am a Player</string>
@@ -41,7 +55,6 @@
     <string name="share_session_code_text">%1$s</string>
 
     <string name="error_add_player_during_session">Can\'t add a player manually while a session is active</string>
-    <string name="error_edit_player_during_session">Can\'t edit a player manually while a session is active</string>
     <string name="error_manage_skills_during_session">Can\'t modify skills while a session is active</string>
 
     <!-- ===== Player connect ===== -->
@@ -109,8 +122,6 @@
     <string name="dc_text_label">Input DC number to check for degrees of success</string>
 
     <!-- ===== Results ===== -->
-    <string name="result_natural_one">Critical failure (natural 1)</string>
-    <string name="result_natural_twenty">Critical success (natural 20)</string>
     <string name="result_critical_success">Critical success</string>
     <string name="result_success">Success</string>
     <string name="result_failed">Failed</string>

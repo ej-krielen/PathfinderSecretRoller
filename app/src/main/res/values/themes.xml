@@ -57,6 +57,8 @@
 
     <!-- =================== WIDGETS =================== -->
 
+    <style name="Widget.SecretRoller" parent="" />
+
     <style name="Widget.SecretRoller.EditText" parent="Widget.AppCompat.EditText">
         <!-- Selection highlight background color -->
         <item name="android:textColorHighlight">@color/selection_highlight</item>
@@ -90,10 +92,6 @@
     </style>
 
     <!-- =================== SHAPES =================== -->
-    <style name="ShapeAppearance.SecretRoller.Pill" parent="ShapeAppearance.Material3.Corner.None">
-        <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">28dp</item>
-    </style>
 
     <style name="ShapeAppearance.SecretRoller.Medium" parent="ShapeAppearance.Material3.Corner.None">
         <item name="cornerFamily">rounded</item>

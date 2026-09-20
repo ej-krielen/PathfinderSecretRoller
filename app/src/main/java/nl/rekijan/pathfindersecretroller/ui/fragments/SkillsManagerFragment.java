@@ -20,6 +20,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import nl.rekijan.pathfindersecretroller.AppExtension;
 import nl.rekijan.pathfindersecretroller.MainActivity;
 import nl.rekijan.pathfindersecretroller.R;
+import nl.rekijan.pathfindersecretroller.SessionManager;
 import nl.rekijan.pathfindersecretroller.models.PlayerModel;
 import nl.rekijan.pathfindersecretroller.models.SkillModel;
 import nl.rekijan.pathfindersecretroller.ui.adapter.SkillEditAdapter;
@@ -27,6 +28,7 @@ import nl.rekijan.pathfindersecretroller.utilities.CommonUtils;
 
 /**
  * Class to manage the skills as a whole. From here user can add new skills or edit existing.
+ * While a session is active the list is view-only.
  *
  * @author Erik-Jan Krielen ej.krielen@gmail.com
  * @since 4-3-2019
@@ -37,6 +39,7 @@ public class SkillsManagerFragment extends Fragment {
     ////////////////////////////////////////////////////////////////////////////////////////////////
     private SkillEditAdapter mAdapter;
     private RecyclerView mSkillListRecyclerView;
+    private SessionManager.StateListener mStateListener;
 
     ////////////////////////////////////////////////////////////////////////////////////////////////
     /// Methods
@@ -64,6 +67,7 @@ public class SkillsManagerFragment extends Fragment {
         final AppExtension app = (AppExtension) requireActivity().getApplicationContext();
 
         mAdapter = new SkillEditAdapter(app, (skill, position) -> {
+            // Safety net: the edit buttons are hidden during a session, so this should not happen
             if (app.getCurrentSessionCode() != null) {
                 Toast.makeText(app, R.string.error_manage_skills_during_session, Toast.LENGTH_LONG).show();
                 return;
@@ -73,6 +77,7 @@ public class SkillsManagerFragment extends Fragment {
                 activity.replaceFragment(EditSkillFragment.newInstance(position));
             }
         });
+        mAdapter.setReadOnly(app.getCurrentSessionCode() != null);
 
         mSkillListRecyclerView = fragmentView.findViewById(R.id.skills_recyclerView);
         mSkillListRecyclerView.setHasFixedSize(true);
@@ -80,10 +85,28 @@ public class SkillsManagerFragment extends Fragment {
         mSkillListRecyclerView.setLayoutManager(llm);
         mSkillListRecyclerView.setAdapter(mAdapter);
 
+        // Switch between editable and view-only whenever a session starts or stops
+        mStateListener = () -> {
+            if (!isAdded()) {
+                return;
+            }
+            mAdapter.setReadOnly(app.getCurrentSessionCode() != null);
+            requireActivity().invalidateMenu();
+        };
+        app.getSessionManager().addStateListener(mStateListener);
+
         requireActivity().addMenuProvider(new MenuProvider() {
             @Override
             public void onCreateMenu(@NonNull Menu menu, @NonNull MenuInflater menuInflater) {
                 menuInflater.inflate(R.menu.menu_skills, menu);
+            }
+
+            @Override
+            public void onPrepareMenu(@NonNull Menu menu) {
+                MenuItem addItem = menu.findItem(R.id.menu_action_add_skill);
+                if (addItem != null) {
+                    addItem.setVisible(app.getCurrentSessionCode() == null);
+                }
             }
 
             @Override
@@ -105,6 +128,13 @@ public class SkillsManagerFragment extends Fragment {
         super.onResume();
         AppExtension app = (AppExtension) requireActivity().getApplicationContext();
         mAdapter.setSkills(app.getSkillAdapter().getSkills());
+    }
+
+    @Override
+    public void onDestroyView() {
+        super.onDestroyView();
+        AppExtension app = (AppExtension) requireContext().getApplicationContext();
+        app.getSessionManager().removeStateListener(mStateListener);
     }
 
     ////////////////////////////////////////////////////////////////////////////////////////////////

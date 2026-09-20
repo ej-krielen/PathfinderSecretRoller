@@ -22,6 +22,7 @@
     <color name="md_outline">#79747E</color>
     <color name="md_outline_variant">#CAC4D0</color>
 
+
     <!-- Backgrounds -->
     <color name="md_background">#FFFBFE</color>
     <color name="md_on_background">#1C1B1F</color>
@@ -49,5 +50,9 @@
     <color name="outcome_fail_stroke">#4DEF4444</color>
     <color name="outcome_fail_text">#B91C1C</color>
 
+    <color name="session_lamp_on">#4CAF50</color>
+    <color name="session_lamp_off">#F44336</color>
+
+    <color name="nav_category_background">#5C6BC0</color>
 
 </resources>

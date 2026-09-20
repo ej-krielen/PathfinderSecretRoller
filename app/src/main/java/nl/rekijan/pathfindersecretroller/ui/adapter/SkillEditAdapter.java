@@ -35,6 +35,7 @@ public class SkillEditAdapter extends RecyclerView.Adapter<SkillEditAdapter.Skil
 
     private final Listener mListener;
     private final List<SkillModel> mSkills;
+    private boolean mReadOnly;
 
     ////////////////////////////////////////////////////////////////////////////////////////////////
     /// Constructor
@@ -70,6 +71,21 @@ public class SkillEditAdapter extends RecyclerView.Adapter<SkillEditAdapter.Skil
      */
     public List<SkillModel> getSkills() {
         return mSkills;
+    }
+
+    /**
+     * Switches the adapter between editable and view-only. In view-only mode the edit buttons
+     * are hidden. The rows are refreshed explicitly, because DiffUtil only compares skill names
+     * and would not notice this change.
+     *
+     * @param readOnly True to hide the edit buttons.
+     */
+    public void setReadOnly(boolean readOnly) {
+        if (mReadOnly == readOnly) {
+            return;
+        }
+        mReadOnly = readOnly;
+        notifyItemRangeChanged(0, getItemCount());
     }
 
     /**
@@ -124,6 +140,7 @@ public class SkillEditAdapter extends RecyclerView.Adapter<SkillEditAdapter.Skil
         SkillModel skill = mSkills.get(position);
         holder.skillNameTextView.setText(skill.getName());
 
+        holder.editSkillButton.setVisibility(mReadOnly ? View.GONE : View.VISIBLE);
         holder.editSkillButton.setOnClickListener(v -> {
             int pos = holder.getBindingAdapterPosition();
             if (pos == RecyclerView.NO_POSITION) {

@@ -2,21 +2,15 @@ package nl.rekijan.pathfindersecretroller.ui.fragments;
 
 import android.os.Bundle;
 import android.view.LayoutInflater;
-import android.view.Menu;
-import android.view.MenuInflater;
-import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
-import androidx.core.view.MenuProvider;
 import androidx.fragment.app.Fragment;
-import androidx.lifecycle.Lifecycle;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import nl.rekijan.pathfindersecretroller.AppExtension;
-import nl.rekijan.pathfindersecretroller.MainActivity;
 import nl.rekijan.pathfindersecretroller.R;
 import nl.rekijan.pathfindersecretroller.ui.adapter.SkillListAdapter;
 import nl.rekijan.pathfindersecretroller.utilities.CommonUtils;
@@ -74,30 +68,6 @@ public class StartFragment extends Fragment implements AppExtension.PlayerDataLi
         LinearLayoutManager llm = new LinearLayoutManager(getActivity());
         skillsRecyclerView.setLayoutManager(llm);
         skillsRecyclerView.setAdapter(mAdapter);
-
-        requireActivity().addMenuProvider(new MenuProvider() {
-            @Override
-            public void onCreateMenu (@NonNull Menu menu, @NonNull MenuInflater menuInflater) {
-                menuInflater.inflate(R.menu.menu_start, menu);
-            }
-
-            @Override
-            public boolean onMenuItemSelected (@NonNull MenuItem menuItem) {
-                int itemId = menuItem.getItemId();
-                MainActivity activity = (MainActivity) getActivity();
-                if (activity == null) {
-                    return false;
-                }
-                if (itemId == R.id.menu_action_manage_players) {
-                    activity.replaceFragment(SessionFragment.newInstance());
-                    return true;
-                } else if (itemId == R.id.menu_action_manage_skills) {
-                    activity.replaceFragment(SkillsManagerFragment.newInstance());
-                    return true;
-                }
-                return false;
-            }
-        }, getViewLifecycleOwner(), Lifecycle.State.RESUMED);
 
         return fragmentView;
     }

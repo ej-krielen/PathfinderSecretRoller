@@ -4,6 +4,7 @@
     <color name="md_primary">#3949AB</color>
     <color name="md_on_primary">#FFFFFF</color>
     <color name="md_primary_container">#283593</color>
+    <color name="primary_gradient_light">#5C6BC0</color>
 
     <!-- Actions (orange) -->
     <color name="md_secondary">#FFB590</color>
@@ -35,4 +36,23 @@
     <color name="die_default">#FF8800</color>        <!-- your orange -->
     <color name="die_crit_success">#22C55E</color>   <!-- green -->
     <color name="die_crit_fail">#EF4444</color>      <!-- red -->
+    <color name="outcome_crit_success_bg">#15803D</color>
+    <color name="outcome_crit_fail_bg">#B91C1C</color>
+
+    <!-- Session status bar -->
+    <color name="session_active_background">#1F3A24</color>
+    <color name="session_inactive_background">#2B2930</color>
+
+    <!-- Roll outcomes -->
+    <color name="outcome_success_bg">#12301F</color>
+    <color name="outcome_success_stroke">#4D22C55E</color>
+    <color name="outcome_success_text">#4ADE80</color>
+    <color name="outcome_fail_bg">#3A1618</color>
+    <color name="outcome_fail_stroke">#4DEF4444</color>
+    <color name="outcome_fail_text">#F87171</color>
+
+    <!-- Navigation drawer -->
+    <color name="session_lamp_on">#4CAF50</color>
+    <color name="session_lamp_off">#F44336</color>
+    <color name="nav_category_background">#5C6BC0</color>
 </resources>

@@ -50,6 +50,7 @@ public class AppExtension extends Application {
     private ListenerRegistration mSessionListener;
     private AppPreferences mPreferences;
     private final List<PlayerDataListener> mPlayerDataListeners = new ArrayList<>();
+    private SessionManager mSessionManager;
 
     ////////////////////////////////////////////////////////////////////////////////////////////////
     /// Callback interface
@@ -175,6 +176,7 @@ public class AppExtension extends Application {
         initializeData();
         initializeFirebaseAuth();
         mSessionRepository = new SessionRepository();
+        mSessionManager = new SessionManager(this, mSessionRepository);
 
         String activeSessionCode = getCurrentSessionCode();
         if (activeSessionCode != null) {
@@ -322,9 +324,7 @@ public class AppExtension extends Application {
 
     /** Leaves a session that no longer exists and puts the local players back. */
     private void endMissingSession() {
-        detachSessionListener();
-        setCurrentSessionCode(null);
-        boolean restored = restoreLocalPlayers();
+        boolean restored = mSessionManager.stop();
         Log.i("AppExtension", "endMissingSession: session gone, local players restored=" + restored);
         Toast.makeText(this, R.string.status_session_no_longer_exists, Toast.LENGTH_LONG).show();
     }
@@ -421,5 +421,9 @@ public class AppExtension extends Application {
 
     public void setDCDifficulty(int dc) {
         mPreferences.setDCDifficulty(dc);
+    }
+
+    public SessionManager getSessionManager() {
+        return mSessionManager;
     }
 }
