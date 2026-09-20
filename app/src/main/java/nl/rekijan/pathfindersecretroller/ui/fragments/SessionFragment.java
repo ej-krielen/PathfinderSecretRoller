@@ -6,7 +6,9 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
+import android.text.InputFilter;
 import android.text.TextUtils;
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuInflater;
@@ -29,6 +31,8 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
+
+import java.util.Locale;
 
 import nl.rekijan.pathfindersecretroller.AppExtension;
 import nl.rekijan.pathfindersecretroller.R;
@@ -178,8 +182,16 @@ public class SessionFragment extends Fragment {
      * session's live player list, replacing the current one.
      */
     private void showReconnectDialog() {
+        AppExtension app = (AppExtension) requireActivity().getApplicationContext();
         final EditText input = new EditText(getActivity());
         input.setHint(R.string.hint_session_code);
+        input.setFilters(new InputFilter[]{new InputFilter.AllCaps()});
+
+        String lastCode = app.getLastSessionCode();
+        if (!TextUtils.isEmpty(lastCode)) {
+            input.setText(lastCode);
+            input.selectAll();
+        }
 
         new AlertDialog.Builder(getActivity(), R.style.AlertDialogStyle)
                 .setTitle(R.string.dialog_reconnect_session_title)
@@ -194,25 +206,43 @@ public class SessionFragment extends Fragment {
                 .show();
     }
 
-    /** Connects to an existing session and updates the UI. */
-    private void connectToSession(String sessionCode) {
+    /** Connects to an existing session, after checking that it exists, and updates the UI. */
+    private void connectToSession(String rawCode) {
         AppExtension app = (AppExtension) requireActivity().getApplicationContext();
-        app.setCurrentSessionCode(sessionCode);
+        final String sessionCode = rawCode.trim().toUpperCase(Locale.ROOT);
         Toast.makeText(app, R.string.status_connecting_session, Toast.LENGTH_SHORT).show();
-        app.attachSessionListener(sessionCode);
-        updateSessionStatusUI();
-        requireActivity().invalidateMenu();
-        app.getPlayerAdapter().notifyDataSetChanged();
+
+        mSessionRepository.sessionExists(sessionCode, new SessionRepository.SessionExistsCallback() {
+            @Override
+            public void onResult(boolean exists) {
+                if (!exists) {
+                    Toast.makeText(app, R.string.error_session_not_found, Toast.LENGTH_LONG).show();
+                    return;
+                }
+                if (app.getCurrentSessionCode() == null) {
+                    app.backupLocalPlayers();
+                }
+                app.setCurrentSessionCode(sessionCode);
+                app.attachSessionListener(sessionCode);
+                if (!isAdded()) {
+                    return;
+                }
+                updateSessionStatusUI();
+                requireActivity().invalidateMenu();
+                app.getPlayerAdapter().notifyDataSetChanged();
+            }
+
+            @Override
+            public void onFailure(Exception e) {
+                Log.w("SessionFragment", "connectToSession: could not check session " + sessionCode, e);
+                Toast.makeText(app, R.string.error_session_check_failed, Toast.LENGTH_LONG).show();
+            }
+        });
     }
 
-    /** Creates a new session on Firestore and clears the local player list. */
+    /** Creates a new session on Firestore; local players are only swapped out once it succeeded. */
     private void startNewSession() {
         AppExtension app = (AppExtension) requireActivity().getApplicationContext();
-
-        app.getPlayerAdapter().clear();
-        app.saveData();
-
-        Toast.makeText(app, R.string.status_starting_session, Toast.LENGTH_SHORT).show();
 
         FirebaseUser currentUser = FirebaseAuth.getInstance().getCurrentUser();
         if (currentUser == null) {
@@ -220,12 +250,19 @@ public class SessionFragment extends Fragment {
             return;
         }
 
+        Toast.makeText(app, R.string.status_starting_session, Toast.LENGTH_SHORT).show();
+
         mSessionRepository.createSession(currentUser.getUid(), new SessionRepository.SessionStartCallback() {
             @Override
             public void onSuccess(String sessionCode) {
+                app.backupLocalPlayers();
+                app.getPlayerAdapter().clear();
                 app.setCurrentSessionCode(sessionCode);
-                showSessionCodeDialog(sessionCode);
                 app.attachSessionListener(sessionCode);
+                if (!isAdded()) {
+                    return;
+                }
+                showSessionCodeDialog(sessionCode);
                 updateSessionStatusUI();
                 requireActivity().invalidateMenu();
                 app.getPlayerAdapter().notifyDataSetChanged();
@@ -236,6 +273,18 @@ public class SessionFragment extends Fragment {
                 Toast.makeText(app, R.string.status_session_start_failed, Toast.LENGTH_LONG).show();
             }
         });
+    }
+
+    /** Detaches from the current session, clears the code and restores the local players. */
+    private void stopSession() {
+        AppExtension app = (AppExtension) requireActivity().getApplicationContext();
+        app.detachSessionListener();
+        app.setCurrentSessionCode(null);
+        app.restoreLocalPlayers();
+        updateSessionStatusUI();
+        requireActivity().invalidateMenu();
+        app.getPlayerAdapter().notifyDataSetChanged();
+        Toast.makeText(app, R.string.status_session_stopped, Toast.LENGTH_SHORT).show();
     }
 
     /** Shows a dialog displaying the session code with options to copy or share. */
@@ -265,17 +314,6 @@ public class SessionFragment extends Fragment {
         shareIntent.setType("text/plain");
         shareIntent.putExtra(Intent.EXTRA_TEXT, getString(R.string.share_session_code_text, code));
         startActivity(Intent.createChooser(shareIntent, getString(R.string.button_share_code)));
-    }
-
-    /** Detaches from the current session and clears the session code. */
-    private void stopSession() {
-        AppExtension app = (AppExtension) requireActivity().getApplicationContext();
-        app.detachSessionListener();
-        app.setCurrentSessionCode(null);
-        updateSessionStatusUI();
-        requireActivity().invalidateMenu();
-        app.getPlayerAdapter().notifyDataSetChanged();
-        Toast.makeText(app, R.string.status_session_stopped, Toast.LENGTH_SHORT).show();
     }
 
     /** Updates the status bar to reflect whether a session is currently active. */

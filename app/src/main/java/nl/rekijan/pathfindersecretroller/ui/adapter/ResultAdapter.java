@@ -18,6 +18,7 @@ import com.google.android.material.button.MaterialButton;
 
 import java.util.ArrayList;
 
+import nl.rekijan.pathfindersecretroller.AppConstants;
 import nl.rekijan.pathfindersecretroller.AppExtension;
 import nl.rekijan.pathfindersecretroller.R;
 import nl.rekijan.pathfindersecretroller.models.PlayerModel;
@@ -113,10 +114,40 @@ public class ResultAdapter extends RecyclerView.Adapter<ResultAdapter.PlayerView
 
             holder.outcomeTextView.setText(player.getOutcome());
 
+            AppConstants.DegreeOfSuccess degree = player.getDegreeOfSuccess();
+            if (degree == null) {
+                degree = AppConstants.DegreeOfSuccess.FAILURE;
+            }
+
+            int outcomeBackgroundRes;
+            int outcomeTextColorRes;
+            switch (degree) {
+                case CRITICAL_SUCCESS:
+                    outcomeBackgroundRes = R.drawable.bg_outcome_crit_success;
+                    outcomeTextColorRes = R.color.white;
+                    break;
+                case SUCCESS:
+                    outcomeBackgroundRes = R.drawable.bg_outcome_success;
+                    outcomeTextColorRes = R.color.outcome_success_text;
+                    break;
+                case CRITICAL_FAILURE:
+                    outcomeBackgroundRes = R.drawable.bg_outcome_crit_fail;
+                    outcomeTextColorRes = R.color.white;
+                    break;
+                case FAILURE:
+                default:
+                    outcomeBackgroundRes = R.drawable.bg_outcome_fail;
+                    outcomeTextColorRes = R.color.outcome_fail_text;
+                    break;
+            }
+            holder.outcomeTextView.setBackgroundResource(outcomeBackgroundRes);
+            holder.outcomeTextView.setTextColor(
+                    ContextCompat.getColor(holder.itemView.getContext(), outcomeTextColorRes));
+
             int nat = player.getNaturalRoll();
             int colorRes = (nat == 20) ? R.color.die_crit_success
                     : (nat == 1) ? R.color.die_crit_fail
-                    : R.color.die_default;
+                      : R.color.die_default;
 
             int tint = ContextCompat.getColor(holder.itemView.getContext(), colorRes);
             ImageViewCompat.setImageTintList(holder.d20Icon, ColorStateList.valueOf(tint));
@@ -186,27 +217,46 @@ public class ResultAdapter extends RecyclerView.Adapter<ResultAdapter.PlayerView
         return null;
     }
 
-    /** Calculates the degree of success for a single player against a DC. */
+    /** Calculates the degree of success for a single player against a DC, per PF2e rules. */
     private void evaluateOutcome(PlayerModel p, int dc) {
         int result = p.getCheckResult();
-        if (result >= dc) {
-            if ((result - 10) >= dc) {
-                p.setOutcome(mApp.getString(R.string.result_critical_success));
-            } else {
-                p.setOutcome(mApp.getString(R.string.result_success));
-            }
+
+        AppConstants.DegreeOfSuccess degree;
+        if (result >= dc + 10) {
+            degree = AppConstants.DegreeOfSuccess.CRITICAL_SUCCESS;
+        } else if (result >= dc) {
+            degree = AppConstants.DegreeOfSuccess.SUCCESS;
+        } else if (result <= dc - 10) {
+            degree = AppConstants.DegreeOfSuccess.CRITICAL_FAILURE;
         } else {
-            if (result <= (dc - 10)) {
-                p.setOutcome(mApp.getString(R.string.result_critical_fail));
-            } else {
-                p.setOutcome(mApp.getString(R.string.result_failed));
-            }
+            degree = AppConstants.DegreeOfSuccess.FAILURE;
         }
 
-        if (p.getNaturalRoll() == 1) {
-            p.setOutcome(mApp.getString(R.string.result_natural_one));
-        } else if (p.getNaturalRoll() == 20) {
-            p.setOutcome(mApp.getString(R.string.result_natural_twenty));
+        // A natural 20 shifts the result one step better; a natural 1 shifts it one step worse.
+        int naturalRoll = p.getNaturalRoll();
+        if (naturalRoll == 20 && degree.ordinal() < AppConstants.DegreeOfSuccess.CRITICAL_SUCCESS.ordinal()) {
+            degree = AppConstants.DegreeOfSuccess.values()[degree.ordinal() + 1];
+        } else if (naturalRoll == 1 && degree.ordinal() > AppConstants.DegreeOfSuccess.CRITICAL_FAILURE.ordinal()) {
+            degree = AppConstants.DegreeOfSuccess.values()[degree.ordinal() - 1];
         }
+
+        int outcomeStringRes;
+        switch (degree) {
+            case CRITICAL_SUCCESS:
+                outcomeStringRes = R.string.result_critical_success;
+                break;
+            case SUCCESS:
+                outcomeStringRes = R.string.result_success;
+                break;
+            case CRITICAL_FAILURE:
+                outcomeStringRes = R.string.result_critical_fail;
+                break;
+            case FAILURE:
+            default:
+                outcomeStringRes = R.string.result_failed;
+                break;
+        }
+        p.setOutcome(mApp.getString(outcomeStringRes));
+        p.setDegreeOfSuccess(degree);
     }
 }

@@ -1,14 +1,17 @@
 package nl.rekijan.pathfindersecretroller;
 
+import static nl.rekijan.pathfindersecretroller.AppConstants.GSON_TAG_LOCAL_PLAYERS_BACKUP;
 import static nl.rekijan.pathfindersecretroller.AppConstants.GSON_TAG_MY_PLAYER;
 import static nl.rekijan.pathfindersecretroller.AppConstants.GSON_TAG_PLAYER_LIST;
 import static nl.rekijan.pathfindersecretroller.AppConstants.GSON_TAG_SKILL_LIST;
+import static nl.rekijan.pathfindersecretroller.AppConstants.PREF_LAST_SESSION_CODE;
 import static nl.rekijan.pathfindersecretroller.AppConstants.SHARED_PREF_TAG;
 
 import android.app.Application;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.util.Log;
+import android.widget.Toast;
 
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
@@ -79,7 +82,7 @@ public class AppExtension extends Application {
 
             @Override
             public void onError (FirebaseFirestoreException error) {
-                    // Session-level errors surface via the GM screen's own UI
+                Log.w("AppExtension", "session listener error for " + sessionCode + ": " + error.getCode(), error);
             }
         });
     }
@@ -176,6 +179,7 @@ public class AppExtension extends Application {
         String activeSessionCode = getCurrentSessionCode();
         if (activeSessionCode != null) {
             attachSessionListener(activeSessionCode);
+            verifyActiveSession(activeSessionCode);
         }
     }
 
@@ -261,9 +265,92 @@ public class AppExtension extends Application {
         }
     }
 
+    /** Stores a copy of the current (local) players so they survive a session. */
+    public void backupLocalPlayers() {
+        SharedPreferences sharedPreferences = this.getSharedPreferences(SHARED_PREF_TAG, Context.MODE_PRIVATE);
+        String json = new Gson().toJson(mPlayerAdapter.getPlayers());
+        sharedPreferences.edit().putString(GSON_TAG_LOCAL_PLAYERS_BACKUP, json).apply();
+    }
+
+    /**
+     * Puts the backed-up local players back and removes the backup.
+     *
+     * @return True if a backup was restored, false if there was none.
+     */
+    public boolean restoreLocalPlayers() {
+        SharedPreferences sharedPreferences = this.getSharedPreferences(SHARED_PREF_TAG, Context.MODE_PRIVATE);
+        String json = sharedPreferences.getString(GSON_TAG_LOCAL_PLAYERS_BACKUP, null);
+        if (json == null) {
+            return false;
+        }
+        Type type = new TypeToken<ArrayList<PlayerModel>>() {
+        }.getType();
+        ArrayList<PlayerModel> players = new Gson().fromJson(json, type);
+        if (players == null) {
+            return false;
+        }
+        mPlayerAdapter.setPlayers(players);
+        sharedPreferences.edit().remove(GSON_TAG_LOCAL_PLAYERS_BACKUP).apply();
+        saveData();
+        notifyPlayerDataChanged();
+        return true;
+    }
+
+    /**
+     * Checks on startup that the stored session still exists. Only a definite "does not exist"
+     * ends the session. If the check itself fails (offline, not signed in yet) the session is kept,
+     * so a bad connection never costs the GM a running session.
+     *
+     * @param sessionCode The stored session code to verify.
+     */
+    private void verifyActiveSession(String sessionCode) {
+        mSessionRepository.sessionExists(sessionCode, new SessionRepository.SessionExistsCallback() {
+            @Override
+            public void onResult(boolean exists) {
+                // Ignore a late answer if the GM has stopped or changed session in the meantime
+                if (!exists && sessionCode.equals(getCurrentSessionCode())) {
+                    endMissingSession();
+                }
+            }
+
+            @Override
+            public void onFailure(Exception e) {
+                Log.w("AppExtension", "verifyActiveSession: could not check session " + sessionCode, e);
+            }
+        });
+    }
+
+    /** Leaves a session that no longer exists and puts the local players back. */
+    private void endMissingSession() {
+        detachSessionListener();
+        setCurrentSessionCode(null);
+        boolean restored = restoreLocalPlayers();
+        Log.i("AppExtension", "endMissingSession: session gone, local players restored=" + restored);
+        Toast.makeText(this, R.string.status_session_no_longer_exists, Toast.LENGTH_LONG).show();
+    }
+
     ////////////////////////////////////////////////////////////////////////////////////////////////
     /// Getters and setters
     ////////////////////////////////////////////////////////////////////////////////////////////////
+    public void setCurrentSessionCode(String code) {
+        mPreferences.setCurrentSessionCode(code);
+        if (code != null) {
+            getSharedPreferences(SHARED_PREF_TAG, Context.MODE_PRIVATE)
+                    .edit().putString(PREF_LAST_SESSION_CODE, code).apply();
+        }
+    }
+
+    /**
+     * Returns the code of the most recently started or joined session.
+     * Unlike the current session code, this survives stopping a session.
+     *
+     * @return The last session code, or null if there has been none.
+     */
+    public String getLastSessionCode() {
+        return getSharedPreferences(SHARED_PREF_TAG, Context.MODE_PRIVATE)
+                .getString(PREF_LAST_SESSION_CODE, null);
+    }
+
     public SkillListAdapter getSkillAdapter() {
         return mSkillListAdapter;
     }
@@ -310,10 +397,6 @@ public class AppExtension extends Application {
 
     public String getCurrentSessionCode() {
         return mPreferences.getCurrentSessionCode();
-    }
-
-    public void setCurrentSessionCode(String code) {
-        mPreferences.setCurrentSessionCode(code);
     }
 
     public int getDCValue() {

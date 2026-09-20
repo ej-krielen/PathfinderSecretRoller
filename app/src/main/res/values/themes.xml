@@ -37,8 +37,9 @@
         <item name="colorError">@color/md_error</item>
         <item name="colorOnError">@color/md_on_error</item>
 
-        <!-- Buttons & shapes -->
+        <!-- Buttons, cards & shapes -->
         <item name="materialButtonStyle">@style/Widget.SecretRoller.Button</item>
+        <item name="materialCardViewStyle">@style/Widget.SecretRoller.Card</item>
         <item name="shapeAppearanceSmallComponent">@style/ShapeAppearance.SecretRoller.Medium</item>
         <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.SecretRoller.Medium</item>
         <item name="shapeAppearanceLargeComponent">@style/ShapeAppearance.SecretRoller.Medium</item>
@@ -63,19 +64,25 @@
         <item name="android:textCursorDrawable">@drawable/cursor_secondary</item>
     </style>
 
-    <!-- Default orange filled pill button -->
+    <!-- Default orange filled pill button, with a subtle gradient sheen -->
     <style name="Widget.SecretRoller.Button" parent="Widget.Material3.Button">
-        <item name="backgroundTint">?attr/colorSecondary</item>
-        <item name="rippleColor">?attr/colorSecondaryContainer</item>
+        <item name="android:background">@drawable/bg_button_primary</item>
+        <item name="backgroundTint">@null</item>
         <item name="android:textColor">?attr/colorOnSecondary</item>
-        <item name="shapeAppearance">@style/ShapeAppearance.SecretRoller.Pill</item>
         <item name="android:insetLeft">0dp</item>
         <item name="android:insetRight">0dp</item>
         <item name="android:insetTop">0dp</item>
         <item name="android:insetBottom">0dp</item>
     </style>
 
-    <!-- Optional blue filled button -->
+    <!-- Default card: pure surface + thin outline, no elevation tint -->
+    <style name="Widget.SecretRoller.Card" parent="Widget.Material3.CardView.Outlined">
+        <item name="shapeAppearance">@style/ShapeAppearance.SecretRoller.Medium</item>
+        <item name="cardElevation">0dp</item>
+        <item name="cardBackgroundColor">?attr/colorSurface</item>
+        <item name="strokeColor">?attr/colorOutlineVariant</item>
+        <item name="strokeWidth">1dp</item>
+    </style>
 
     <!-- Toolbar defaults -->
     <style name="Widget.SecretRoller.Toolbar" parent="Widget.Material3.Toolbar">

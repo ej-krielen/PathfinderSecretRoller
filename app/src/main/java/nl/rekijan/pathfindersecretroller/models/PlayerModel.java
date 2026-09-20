@@ -8,6 +8,8 @@ import com.google.gson.annotations.SerializedName;
 
 import java.util.ArrayList;
 
+import nl.rekijan.pathfindersecretroller.AppConstants;
+
 /**
  * Data model representing a player, their roll results, and their skill proficiencies.
  *
@@ -45,6 +47,8 @@ public class PlayerModel implements Parcelable {
     @SerializedName("diceRoll")
     private int naturalRoll;
 
+    private AppConstants.DegreeOfSuccess degreeOfSuccess;
+
     @SerializedName("skillModels")
     private ArrayList<SkillModel> skillModels = new ArrayList<>();
 
@@ -78,6 +82,8 @@ public class PlayerModel implements Parcelable {
         outcome = in.readString();
         checkResult = in.readInt();
         naturalRoll = in.readInt();
+        int degreeOrdinal = in.readInt();
+        degreeOfSuccess = degreeOrdinal >= 0 ? AppConstants.DegreeOfSuccess.values()[degreeOrdinal] : null;
         skillModels = in.createTypedArrayList(SkillModel.CREATOR);
     }
 
@@ -131,6 +137,30 @@ public class PlayerModel implements Parcelable {
         this.naturalRoll = naturalRoll;
     }
 
+    /**
+     * Gets the degree of success (critical failure through critical success) for the
+     * player's last roll, after natural 1/20 step adjustments have been applied.
+     * This value is calculated locally and not persisted to Firestore.
+     */
+    @Exclude
+    public AppConstants.DegreeOfSuccess getDegreeOfSuccess() {
+        return degreeOfSuccess;
+    }
+
+    public void setDegreeOfSuccess(AppConstants.DegreeOfSuccess degreeOfSuccess) {
+        this.degreeOfSuccess = degreeOfSuccess;
+    }
+
+    /**
+     * Whether the player's last roll succeeded against the checked DC (success or
+     * critical success). Derived from {@link #degreeOfSuccess}; not persisted to Firestore.
+     */
+    @Exclude
+    public boolean isPassed() {
+        return degreeOfSuccess == AppConstants.DegreeOfSuccess.SUCCESS
+                || degreeOfSuccess == AppConstants.DegreeOfSuccess.CRITICAL_SUCCESS;
+    }
+
     public ArrayList<SkillModel> getSkillModels() {
         return skillModels;
     }
@@ -153,6 +183,7 @@ public class PlayerModel implements Parcelable {
         parcel.writeString(outcome);
         parcel.writeInt(checkResult);
         parcel.writeInt(naturalRoll);
+        parcel.writeInt(degreeOfSuccess != null ? degreeOfSuccess.ordinal() : -1);
         parcel.writeTypedList(skillModels);
     }
 }

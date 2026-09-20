@@ -12,7 +12,9 @@ public class AppConstants {
     ////////////////////////////////////////////////////////////////////////////////////////////////
     public static final String GSON_TAG_SKILL_LIST = "GSON_TAG_SKILL_LIST";
     public static final String GSON_TAG_PLAYER_LIST = "GSON_TAG_PLAYER_LIST";
+    public static final String GSON_TAG_LOCAL_PLAYERS_BACKUP = "gsonLocalPlayersBackup";
     public static final String SHARED_PREF_TAG = "SHARED_PREF_TAG";
+    public static final String PREF_LAST_SESSION_CODE = "lastSessionCode";
     public static final String PLAYER_MODEL_POSITION = "PLAYER_MODEL_POSITION";
     public static final String SKILL_MODEL_POSITION = "SKILL_MODEL_POSITION";
     public static final String SKILL_NAME = "SKILL_NAME";
@@ -31,6 +33,11 @@ public class AppConstants {
     public static final String DC_SIMPLE_RANK = "DC_SIMPLE_RANK";
     public static final String DC_SPELL_RANK = "DC_SPELL_RANK";
     public static final String DC_RARITY_INDEX = "DC_RARITY_INDEX";
+
+    /** The four Pathfinder 2e degrees of success, in ascending order for step adjustments. */
+    public enum DegreeOfSuccess {
+        CRITICAL_FAILURE, FAILURE, SUCCESS, CRITICAL_SUCCESS
+    }
 
     /** DCs by Level (0..25) according to Pathfinder 2e rules. */
     public static final int[] DC_BY_LEVEL =

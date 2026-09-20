@@ -33,6 +33,23 @@
             android:orientation="vertical"
             app:layout_constraintGuide_percent="0.45" />
 
+        <EditText
+            android:id="@+id/skill_modifier_editText"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_marginEnd="12dp"
+            android:imeOptions="actionDone"
+            android:inputType="numberSigned"
+            android:minEms="2"
+            android:paddingHorizontal="8dp"
+            android:selectAllOnFocus="true"
+            android:textAlignment="center"
+            app:layout_constraintStart_toStartOf="@+id/name_guideline"
+            app:layout_constraintEnd_toStartOf="@+id/skill_proficiency_spinner"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintBottom_toBottomOf="parent" />
+
         <androidx.appcompat.widget.AppCompatSpinner
             android:id="@+id/skill_proficiency_spinner"
             android:layout_width="wrap_content"
@@ -42,24 +59,7 @@
             android:minWidth="56dp"
             android:paddingStart="4dp"
             android:paddingEnd="20dp"
-            app:layout_constraintStart_toStartOf="@+id/name_guideline"
-            app:layout_constraintEnd_toStartOf="@+id/skill_modifier_editText"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintBottom_toBottomOf="parent" />
-
-        <EditText
-            android:id="@+id/skill_modifier_editText"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
-            android:layout_marginEnd="20dp"
-            android:imeOptions="actionDone"
-            android:inputType="numberSigned"
-            android:minEms="2"
-            android:paddingHorizontal="8dp"
-            android:selectAllOnFocus="true"
-            android:textAlignment="center"
-            app:layout_constraintEnd_toStartOf="@+id/skill_delete_button"
+            app:layout_constraintStart_toEndOf="@+id/skill_modifier_editText"
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintBottom_toBottomOf="parent" />
 

@@ -4,11 +4,13 @@
     <color name="md_primary">#3F51B5</color>
     <color name="md_on_primary">#FFFFFF</color>
     <color name="md_primary_container">#C5CAE9</color>
+    <color name="primary_gradient_light">#7986CB</color>
 
     <!-- Actions (orange) -->
     <color name="md_secondary">#FF7043</color>
     <color name="md_on_secondary">#FFFFFF</color>
     <color name="md_secondary_container">#FFD2BE</color>
+    <color name="secondary_gradient_light">#FFAB80</color>
 
     <!-- Surfaces / text -->
     <color name="md_surface">#FFFBFE</color>
@@ -34,9 +36,18 @@
     <color name="die_default">#FF8800</color>        <!-- your orange -->
     <color name="die_crit_success">#22C55E</color>   <!-- green -->
     <color name="die_crit_fail">#EF4444</color>      <!-- red -->
+    <color name="outcome_crit_success_bg">#15803D</color>
+    <color name="outcome_crit_fail_bg">#B91C1C</color>
 
-    <color name="session_active_background">#C8E6C9</color>
+    <color name="session_active_background">#DCEFDD</color>
     <color name="session_inactive_background">#ECECEC</color>
+
+    <color name="outcome_success_bg">#E6F6EC</color>
+    <color name="outcome_success_stroke">#4D22C55E</color>
+    <color name="outcome_success_text">#15803D</color>
+    <color name="outcome_fail_bg">#FDECEC</color>
+    <color name="outcome_fail_stroke">#4DEF4444</color>
+    <color name="outcome_fail_text">#B91C1C</color>
 
 
 </resources>

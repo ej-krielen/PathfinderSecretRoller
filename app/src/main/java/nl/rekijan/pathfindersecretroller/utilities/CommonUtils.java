@@ -186,6 +186,18 @@ public class CommonUtils {
                 }
             }
         }
+        if (app.getCurrentSessionCode() != null) {
+            // Skill management is locked during a session, so hide skills no connected player has.
+            ArrayList<SkillModel> inUse = new ArrayList<>();
+            for (SkillModel s : merged.values()) {
+                if (!filterPlayersHavingSkill(app.getPlayerAdapter().getPlayers(), s.getName()).isEmpty()) {
+                    inUse.add(s);
+                }
+            }
+            if (!inUse.isEmpty()) {
+                return inUse;
+            }
+        }
         return new ArrayList<>(merged.values());
     }
 

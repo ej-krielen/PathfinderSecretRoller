@@ -30,6 +30,7 @@ public class MainActivity extends AppCompatActivity {
     /// Members
     ////////////////////////////////////////////////////////////////////////////////////////////////
     private BillingManager mBillingManager;
+    private int mLastBackStackCount;
 
     ////////////////////////////////////////////////////////////////////////////////////////////////
     /// Methods
@@ -105,6 +106,8 @@ public class MainActivity extends AppCompatActivity {
         setSupportActionBar(toolbar);
 
         AppExtension app = (AppExtension) getApplicationContext();
+        mLastBackStackCount = getSupportFragmentManager().getBackStackEntryCount();
+        getSupportFragmentManager().addOnBackStackChangedListener(this::syncNavigationWithBackStack);
 
         // Add first fragment if fresh start
         if (savedInstanceState == null) {
@@ -155,19 +158,7 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     public boolean onSupportNavigateUp() {
-        if (getSupportActionBar() != null) {
-            boolean showBack = getSupportFragmentManager().getBackStackEntryCount() > 1;
-            getSupportActionBar().setDisplayHomeAsUpEnabled(showBack);
-            ((AppExtension) getApplicationContext()).setShowBackNavigation(showBack);
-        }
         getSupportFragmentManager().popBackStackImmediate();
-        AppExtension app = (AppExtension) getApplicationContext();
-        setActionBarTitle(app.getActionBarTitle());
-        if (getSupportActionBar() != null
-                && getSupportFragmentManager().getBackStackEntryCount() == 1
-                && !getResources().getBoolean(R.bool.isTablet)) {
-            setActionBarTitle(getString(R.string.title_activity_main));
-        }
         return true;
     }
 
@@ -251,5 +242,30 @@ public class MainActivity extends AppCompatActivity {
             getSupportActionBar().setDisplayHomeAsUpEnabled(false);
         }
         setActionBarTitle(getString(R.string.title_activity_main));
+    }
+
+    /**
+     * Keeps the back arrow and title in sync with the back stack, whichever way it changed:
+     * up arrow, system back button, swipe, popBackStack in removeFragment() or a role switch.
+     */
+    private void syncNavigationWithBackStack() {
+        int count = getSupportFragmentManager().getBackStackEntryCount();
+        boolean popped = count < mLastBackStackCount;
+        mLastBackStackCount = count;
+
+        AppExtension app = (AppExtension) getApplicationContext();
+        boolean showBack = count > 0;
+        app.setShowBackNavigation(showBack);
+        if (getSupportActionBar() != null) {
+            getSupportActionBar().setDisplayHomeAsUpEnabled(showBack);
+        }
+
+        // Only after a pop. After a push the new fragment has already set its own title.
+        if (popped) {
+            setActionBarTitle(app.getActionBarTitle());
+            if (count <= 1 && !getResources().getBoolean(R.bool.isTablet)) {
+                setActionBarTitle(getString(R.string.title_activity_main));
+            }
+        }
     }
 }

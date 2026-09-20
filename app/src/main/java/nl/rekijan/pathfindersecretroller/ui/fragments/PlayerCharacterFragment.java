@@ -1,6 +1,7 @@
 package nl.rekijan.pathfindersecretroller.ui.fragments;
 
 import android.os.Bundle;
+import android.text.InputFilter;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -18,6 +19,7 @@ import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 
 import java.util.ArrayList;
+import java.util.Locale;
 
 import nl.rekijan.pathfindersecretroller.AppExtension;
 import nl.rekijan.pathfindersecretroller.R;
@@ -70,6 +72,12 @@ public class PlayerCharacterFragment extends Fragment {
         mSessionCodeEditText = view.findViewById(R.id.session_code_editText);
         mPlayerNameEditText = view.findViewById(R.id.player_name_editText);
 
+        InputFilter[] existing = mSessionCodeEditText.getFilters();
+        InputFilter[] filters = new InputFilter[existing.length + 1];
+        System.arraycopy(existing, 0, filters, 0, existing.length);
+        filters[existing.length] = new InputFilter.AllCaps();
+        mSessionCodeEditText.setFilters(filters);
+
         mMyPlayer = loadOrCreateMyPlayer(app);
         mPlayerNameEditText.setText(mMyPlayer.getName());
 
@@ -118,7 +126,8 @@ public class PlayerCharacterFragment extends Fragment {
      * @param app The application context.
      */
     private void sendToGm(AppExtension app) {
-        String sessionCode = mSessionCodeEditText.getText().toString().trim();
+        String sessionCode = mSessionCodeEditText.getText().toString()
+                .trim().toUpperCase(Locale.ROOT);
         String name = mPlayerNameEditText.getText().toString().trim();
 
         if (TextUtils.isEmpty(sessionCode)) {
@@ -141,7 +150,28 @@ public class PlayerCharacterFragment extends Fragment {
 
         Toast.makeText(app, R.string.status_sending_to_gm, Toast.LENGTH_SHORT).show();
 
-        mSessionRepository.savePlayer(sessionCode, currentUser.getUid(), mMyPlayer, new SessionRepository.SaveCallback() {
+        final String code = sessionCode;
+        final String uid = currentUser.getUid();
+
+        mSessionRepository.sessionExists(code, new SessionRepository.SessionExistsCallback() {
+            @Override
+            public void onResult(boolean exists) {
+                if (!exists) {
+                    Toast.makeText(app, R.string.error_session_not_found, Toast.LENGTH_LONG).show();
+                    return;
+                }
+                uploadPlayer(app, code, uid);
+            }
+
+            @Override
+            public void onFailure(Exception e) {
+                Toast.makeText(app, R.string.status_send_failure, Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
+    private void uploadPlayer(AppExtension app, String code, String uid) {
+        mSessionRepository.savePlayer(code, uid, mMyPlayer, new SessionRepository.SaveCallback() {
             @Override
             public void onSuccess() {
                 Toast.makeText(app, R.string.status_send_success, Toast.LENGTH_LONG).show();

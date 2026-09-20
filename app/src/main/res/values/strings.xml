@@ -101,6 +101,9 @@
 
     <!-- ===== Errors ===== -->
     <string name="error_name_not_unique">Name was not saved: Name was not unique or was empty</string>
+    <string name="error_session_not_found">Session not found. Check the code and try again.</string>
+    <string name="error_session_check_failed">Could not check the session. Check your connection.</string>
+    <string name="status_session_no_longer_exists">The previous session no longer exists.</string>
 
     <!-- ===== Labels / text ===== -->
     <string name="dc_text_label">Input DC number to check for degrees of success</string>

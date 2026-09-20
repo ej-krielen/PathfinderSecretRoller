@@ -9,6 +9,7 @@
     <color name="md_secondary">#FFB590</color>
     <color name="md_on_secondary">#2A0F00</color>
     <color name="md_secondary_container">#7C3C1D</color>
+    <color name="secondary_gradient_light">#FFC29E</color>
 
     <!-- Surfaces / text -->
     <color name="md_surface">#141218</color>

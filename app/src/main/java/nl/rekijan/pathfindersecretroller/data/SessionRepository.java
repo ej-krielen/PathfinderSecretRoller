@@ -11,6 +11,7 @@ import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.FirebaseFirestoreException;
 import com.google.firebase.firestore.ListenerRegistration;
 import com.google.firebase.firestore.QueryDocumentSnapshot;
+import com.google.firebase.firestore.Source;
 
 import java.util.ArrayList;
 import java.util.Date;
@@ -144,6 +145,25 @@ public class SessionRepository {
         playerData.put(KEY_EXPIRES_AT, calculateExpiryTimestamp());
 
         db.collection(COLLECTION_SESSIONS).document(sessionCode).collection(COLLECTION_PLAYERS).document(playerUid).set(playerData).addOnSuccessListener(unused -> callback.onSuccess()).addOnFailureListener(callback :: onFailure);
+    }
+
+    /** Callback for checking whether a session exists. */
+    public interface SessionExistsCallback {
+        void onResult(boolean exists);
+
+        void onFailure(Exception e);
+    }
+
+    /**
+     * Checks whether a session document exists, without attaching a listener.
+     *
+     * @param sessionCode The code of the session to look up.
+     * @param callback    Reports whether the session exists, or an error if that could not be determined.
+     */
+    public void sessionExists(@NonNull String sessionCode, @NonNull SessionExistsCallback callback) {
+        db.collection(COLLECTION_SESSIONS).document(sessionCode).get(Source.SERVER)
+                .addOnSuccessListener(doc -> callback.onResult(doc.exists()))
+                .addOnFailureListener(callback::onFailure);
     }
 
     ////////////////////////////////////////////////////////////////////////////////////////////////

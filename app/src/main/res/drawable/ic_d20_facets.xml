@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+
+    <!-- Licht (linksboven) -->
+    <path
+        android:fillColor="#38FFFFFF"
+        android:pathData="M24,3 L5.8,13.5 L24,9.5 Z M5.8,13.5 L11,32 L24,9.5 Z" />
+
+    <!-- Lichte schaduw -->
+    <path
+        android:fillColor="#1A000000"
+        android:pathData="M42.2,13.5 L37,32 L24,9.5 Z M5.8,34.5 L24,45 L11,32 Z M11,32 L24,45 L37,32 Z" />
+
+    <!-- Diepere schaduw (rechtsonder) -->
+    <path
+        android:fillColor="#2E000000"
+        android:pathData="M42.2,34.5 L24,45 L37,32 Z M42.2,13.5 L42.2,34.5 L37,32 Z" />
+
+    <!-- Facetlijnen -->
+    <path
+        android:pathData="M24,9.5 L24,3 M24,9.5 L5.8,13.5 M24,9.5 L42.2,13.5 M11,32 L5.8,13.5 M11,32 L5.8,34.5 M11,32 L24,45 M37,32 L42.2,13.5 M37,32 L42.2,34.5 M37,32 L24,45 M11,32 L37,32 M11,32 L24,9.5 M37,32 L24,9.5"
+        android:strokeColor="#59FFFFFF"
+        android:strokeWidth="0.8"
+        android:strokeLineCap="round" />
+
+    <!-- Buitenrand, zelfde 15% zwart als je knoppen -->
+    <path
+        android:pathData="M24,3 L42.2,13.5 L42.2,34.5 L24,45 L5.8,34.5 L5.8,13.5 Z"
+        android:strokeColor="#26000000"
+        android:strokeWidth="1"
+        android:strokeLineJoin="round" />
+</vector>
