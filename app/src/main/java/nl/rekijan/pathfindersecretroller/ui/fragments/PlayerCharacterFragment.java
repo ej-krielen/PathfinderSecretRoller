@@ -1,5 +1,8 @@
 package nl.rekijan.pathfindersecretroller.ui.fragments;
 
+import static nl.rekijan.pathfindersecretroller.AppConstants.SHARED_PREF_TAG;
+
+import android.content.Context;
 import android.os.Bundle;
 import android.text.InputFilter;
 import android.text.TextUtils;
@@ -16,6 +19,7 @@ import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.firebase.Timestamp;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 
@@ -38,6 +42,12 @@ import nl.rekijan.pathfindersecretroller.ui.adapter.DetailedSkillAdapter;
  * @since 16-9-2026
  */
 public class PlayerCharacterFragment extends Fragment {
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Constants
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /** Preference key for the session code this player last sent a character to. */
+    private static final String PREF_PLAYER_LAST_CODE = "player_last_session_code";
+
     ////////////////////////////////////////////////////////////////////////////////////////////////
     /// Members
     ////////////////////////////////////////////////////////////////////////////////////////////////
@@ -78,6 +88,13 @@ public class PlayerCharacterFragment extends Fragment {
         System.arraycopy(existing, 0, filters, 0, existing.length);
         filters[existing.length] = new InputFilter.AllCaps();
         mSessionCodeEditText.setFilters(filters);
+
+        // Fill in the code this player used last time
+        String lastCode = app.getSharedPreferences(SHARED_PREF_TAG, Context.MODE_PRIVATE)
+                .getString(PREF_PLAYER_LAST_CODE, null);
+        if (!TextUtils.isEmpty(lastCode)) {
+            mSessionCodeEditText.setText(lastCode);
+        }
 
         mMyPlayer = loadOrCreateMyPlayer(app);
         mPlayerNameEditText.setText(mMyPlayer.getName());
@@ -127,8 +144,7 @@ public class PlayerCharacterFragment extends Fragment {
      * @param app The application context.
      */
     private void sendToGm(AppExtension app) {
-        String sessionCode = mSessionCodeEditText.getText().toString()
-                .trim().toUpperCase(Locale.ROOT);
+        String sessionCode = mSessionCodeEditText.getText().toString().trim().toUpperCase(Locale.ROOT);
         String name = mPlayerNameEditText.getText().toString().trim();
 
         if (TextUtils.isEmpty(sessionCode)) {
@@ -154,33 +170,40 @@ public class PlayerCharacterFragment extends Fragment {
         final String code = sessionCode;
         final String uid = currentUser.getUid();
 
-        mSessionRepository.sessionExists(code, new SessionRepository.SessionExistsCallback() {
+        mSessionRepository.fetchSessionExpiry(code, new SessionRepository.SessionExpiryCallback() {
             @Override
-            public void onResult(boolean exists) {
-                if (!exists) {
+            public void onResult(@Nullable Timestamp expiresAt) {
+                if (expiresAt == null) {
+                    android.content.SharedPreferences prefs = app.getSharedPreferences(SHARED_PREF_TAG, Context.MODE_PRIVATE);
+                    if (code.equals(prefs.getString(PREF_PLAYER_LAST_CODE, null))) {
+                        prefs.edit().remove(PREF_PLAYER_LAST_CODE).apply();
+                    }
                     Toast.makeText(app, R.string.error_session_not_found, Toast.LENGTH_LONG).show();
                     return;
                 }
-                uploadPlayer(app, code, uid);
-            }
-
-            @Override
-            public void onFailure(Exception e) {
-                Toast.makeText(app, R.string.status_send_failure, Toast.LENGTH_LONG).show();
-            }
-        });
-    }
-
-    private void uploadPlayer(AppExtension app, String code, String uid) {
-        mSessionRepository.savePlayer(code, uid, mMyPlayer, new SessionRepository.SaveCallback() {
-            @Override
-            public void onSuccess() {
-                Toast.makeText(app, R.string.status_send_success, Toast.LENGTH_LONG).show();
+                uploadPlayer(app, code, uid, expiresAt);
             }
 
             @Override
             public void onFailure(Exception e) {
                 Log.w("PlayerCharacterFragment", "sendToGm: could not check session " + code, e);
+                Toast.makeText(app, R.string.error_session_check_failed, Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
+    private void uploadPlayer(AppExtension app, String code, String uid, Timestamp expiresAt) {
+        mSessionRepository.savePlayer(code, uid, mMyPlayer, expiresAt, new SessionRepository.SaveCallback() {
+            @Override
+            public void onSuccess() {
+                app.getSharedPreferences(SHARED_PREF_TAG, Context.MODE_PRIVATE)
+                        .edit().putString(PREF_PLAYER_LAST_CODE, code).apply();
+                Toast.makeText(app, R.string.status_send_success, Toast.LENGTH_LONG).show();
+            }
+
+            @Override
+            public void onFailure(Exception e) {
+                Log.w("PlayerCharacterFragment", "uploadPlayer: failed for session " + code, e);
                 Toast.makeText(app, R.string.status_send_failure, Toast.LENGTH_LONG).show();
             }
         });

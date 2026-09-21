@@ -75,7 +75,7 @@ public class CommonUtils {
         builder.setMessage(activity.getString(R.string.dialog_privacy_info))
                 .setTitle(activity.getString(R.string.dialog_privacy_info_title));
         builder.setPositiveButton(activity.getString(R.string.dialog_about_ok), (dialog, id) -> {
-            Intent siteIntent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://rekijan.nl/privacypolicy.php"));
+            Intent siteIntent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://rekijan.nl/privacypolicy-secretroller.php"));
             activity.startActivity(siteIntent);
         });
         builder.setNegativeButton(activity.getString(R.string.dialog_cancel), null);

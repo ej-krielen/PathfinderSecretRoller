@@ -37,14 +37,7 @@ android {
         free {
             dimension "version"
             applicationIdSuffix ".free"
-            versionNameSuffix "-free"
             buildConfigField "int", "SPLASH_TIME_OUT", "1000"
-        }
-        full {
-            dimension "version"
-            applicationIdSuffix ".paid"
-            versionNameSuffix "-paid"
-            buildConfigField "int", "SPLASH_TIME_OUT", "500"
         }
     }
 
@@ -57,6 +50,8 @@ android {
 dependencies {
     implementation fileTree(dir: 'libs', include: ['*.jar'])
     implementation platform('com.google.firebase:firebase-bom:34.19.0')
+    debugImplementation 'com.google.firebase:firebase-appcheck-debug'
+    releaseImplementation 'com.google.firebase:firebase-appcheck-playintegrity'
     implementation 'com.google.firebase:firebase-firestore'
     implementation 'com.google.firebase:firebase-auth'
     implementation "androidx.appcompat:appcompat:1.8.0"

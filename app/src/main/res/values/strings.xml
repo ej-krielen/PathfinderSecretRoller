@@ -93,6 +93,12 @@
     <string name="default_skill_religion">Religion</string>
     <string name="default_skill_society">Society</string>
     <string name="default_skill_stealth">Stealth</string>
+    <string name="dialog_stop_session_title">Stop session</string>
+    <string name="dialog_stop_session_message">Do you also want to close the session for your players? Closing deletes it online, together with the characters sent to it, and the code stops working. \"Stop here only\" keeps the session online so you can reconnect with the same code.</string>
+    <string name="button_close_for_everyone">Close for everyone</string>
+    <string name="button_stop_keep_online">Stop here only</string>
+    <string name="status_session_closed">Session closed</string>
+    <string name="error_session_close_failed">Stopped here, but the online session could not be removed. Connect and try again, or it stops working on its own after 30 days.</string>
 
     <!-- ===== Common dialog strings ===== -->
     <string name="dialog_ok">OK</string>
@@ -189,5 +195,5 @@
     <!-- Manual -->
     <string name="nav_manual">How to use</string>
     <string name="manual_title">How to use Secret Roller</string>
-    <string name="manual_text">Secret Roller rolls secret checks for you, so your players never see the result. Pick your role first; you can switch it any time from the menu.\n\n<b>GM without a session</b>\nEverything stays on your device and works offline. Add your players and their skills yourself, and keep their proficiencies and modifiers up to date.\n\n<b>GM with a session</b>\nChoose <i>Start session</i> in the menu. The app creates a code; share it with your players. Each player picks the Player role, enters the code, fills in their own character and taps <i>Send to GM</i>. Their character then appears on your screen. When a player sends again, their character is updated.\n\nWhile a session is running you can\'t edit skills or the players who joined. Someone without the app can still take part: tap <i>+</i> to add a manual player and fill in their character yourself. Manual players stay after the session ends. <i>Stop session</i> brings back the other players you had before. A session needs an internet connection.\n\n<b>Player</b>\nFill in your character (name, skills, proficiency and modifier), enter the code your GM gave you and tap <i>Send to GM</i>. Your character is saved on your device, so you only need to enter a new code next time.</string>
+    <string name="manual_text">Secret Roller rolls secret checks for you, so your players never see the result. Pick your role first; you can switch it any time from the menu.\n\n<b>GM without a session</b>\nEverything stays on your device and works offline. Add your players and their skills yourself, and keep their proficiencies and modifiers up to date.\n\n<b>GM with a session</b>\nChoose <i>Start session</i> in the menu. The app creates a code; share it with your players. Each player picks the Player role, enters the code, fills in their own character and taps <i>Send to GM</i>. Their character then appears on your screen. When a player sends again, their character is updated.\n\nWhile a session is running you can\'t edit skills or the players who joined. Someone without the app can still take part: tap <i>+</i> to add a manual player and fill in their character yourself. Manual players stay after the session ends. <i>Stop session</i> brings back the other players you had before; you can also close the session for your players, which deletes it online. A session needs an internet connection.\n\n<b>Player</b>\nFill in your character (name, skills, proficiency and modifier), enter the code your GM gave you and tap <i>Send to GM</i>. Your character is saved on your device, so you only need to enter a new code next time.</string>
 </resources>

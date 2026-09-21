@@ -86,11 +86,32 @@ public final class SessionUiHelper {
                 .show();
     }
 
-    /** Leaves the current session and restores the local players. */
+    /** Asks whether to close the session for the players too, then stops it. */
     public static void stopSession(@NonNull Activity activity) {
         AppExtension app = (AppExtension) activity.getApplicationContext();
-        app.getSessionManager().stop();
-        Toast.makeText(app, R.string.status_session_stopped, Toast.LENGTH_SHORT).show();
+
+        new AlertDialog.Builder(activity, R.style.AlertDialogStyle)
+                .setTitle(R.string.dialog_stop_session_title)
+                .setMessage(R.string.dialog_stop_session_message)
+                .setPositiveButton(R.string.button_close_for_everyone, (dialog, which) ->
+                        app.getSessionManager().stopAndClose(new SessionRepository.SessionDeleteCallback() {
+                            @Override
+                            public void onSuccess() {
+                                Toast.makeText(app, R.string.status_session_closed, Toast.LENGTH_SHORT).show();
+                            }
+
+                            @Override
+                            public void onFailure(Exception e) {
+                                Log.w("SessionUiHelper", "stopSession: could not close the session online", e);
+                                Toast.makeText(app, R.string.error_session_close_failed, Toast.LENGTH_LONG).show();
+                            }
+                        }))
+                .setNeutralButton(R.string.button_stop_keep_online, (dialog, which) -> {
+                    app.getSessionManager().stop();
+                    Toast.makeText(app, R.string.status_session_stopped, Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton(R.string.dialog_cancel, null)
+                .show();
     }
 
     /** Shows a dialog displaying the session code with options to copy or share. */

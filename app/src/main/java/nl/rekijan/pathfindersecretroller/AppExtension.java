@@ -183,6 +183,7 @@ public class AppExtension extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
+        AppCheckInstaller.install(this);
         mSkillListAdapter = new SkillListAdapter();
         mPlayerAdapter = new PlayerAdapter();
         mShowBackNavigation = false;
@@ -353,8 +354,14 @@ public class AppExtension extends Application {
             @Override
             public void onResult(boolean exists) {
                 // Ignore a late answer if the GM has stopped or changed session in the meantime
-                if (!exists && sessionCode.equals(getCurrentSessionCode())) {
-                    endMissingSession();
+                if (!sessionCode.equals(getCurrentSessionCode())) {
+                    return;
+                }
+                if (exists) {
+                    // The GM is using the session again, so renew its expiry
+                    mSessionRepository.extendSessionIfNeeded(sessionCode);
+                } else {
+                    endMissingSession(sessionCode);
                 }
             }
 
@@ -366,10 +373,17 @@ public class AppExtension extends Application {
     }
 
     /** Leaves a session that no longer exists and puts the local players back. */
-    private void endMissingSession() {
+    private void endMissingSession(String sessionCode) {
         boolean restored = mSessionManager.stop();
+        forgetSessionCode(sessionCode);
         Log.i("AppExtension", "endMissingSession: session gone, local players restored=" + restored);
         Toast.makeText(this, R.string.status_session_no_longer_exists, Toast.LENGTH_LONG).show();
+
+        // Whatever is left of this GM's expired sessions can go
+        FirebaseUser user = mAuth.getCurrentUser();
+        if (user != null) {
+            mSessionRepository.cleanupExpiredSessions(user.getUid());
+        }
     }
 
     ////////////////////////////////////////////////////////////////////////////////////////////////
@@ -392,6 +406,18 @@ public class AppExtension extends Application {
     public String getLastSessionCode() {
         return getSharedPreferences(SHARED_PREF_TAG, Context.MODE_PRIVATE)
                 .getString(PREF_LAST_SESSION_CODE, null);
+    }
+
+    /**
+     * Forgets the last session code, but only if it is the given one. Used when that session was
+     * closed or has expired, so the reconnect dialog doesn't offer a code that no longer works.
+     * A newer session code is left alone.
+     */
+    public void forgetSessionCode(String code) {
+        if (code != null && code.equals(getLastSessionCode())) {
+            getSharedPreferences(SHARED_PREF_TAG, Context.MODE_PRIVATE)
+                    .edit().remove(PREF_LAST_SESSION_CODE).apply();
+        }
     }
 
     public SkillListAdapter getSkillAdapter() {
