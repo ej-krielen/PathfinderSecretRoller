@@ -170,6 +170,27 @@
             android:layout_height="wrap_content" />
     </LinearLayout>
 
+    <!-- Category: Support (always) -->
+    <TextView
+        style="@style/Widget.SecretRoller.NavCategory"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/nav_group_support" />
+
+    <TextView
+        android:id="@+id/nav_remove_ads"
+        style="@style/Widget.SecretRoller.NavItem"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/nav_remove_ads" />
+
+    <TextView
+        android:id="@+id/nav_tip"
+        style="@style/Widget.SecretRoller.NavItem"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/action_tip" />
+
     <!-- Category: Misc (always) -->
     <TextView
         style="@style/Widget.SecretRoller.NavCategory"
@@ -192,11 +213,11 @@
         android:text="@string/action_privacy" />
 
     <TextView
-        android:id="@+id/nav_tip"
+        android:id="@+id/nav_privacy_settings"
         style="@style/Widget.SecretRoller.NavItem"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="@string/action_tip" />
+        android:text="@string/action_privacy_settings" />
 
     <TextView
         android:id="@+id/nav_about"

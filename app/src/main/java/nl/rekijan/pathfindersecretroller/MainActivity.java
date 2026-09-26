@@ -22,6 +22,8 @@ import androidx.fragment.app.FragmentTransaction;
 
 import com.google.android.material.navigation.NavigationView;
 
+import nl.rekijan.ads.AdConsentManager;
+import nl.rekijan.ads.RekijanBannerAdView;
 import nl.rekijan.pathfindersecretroller.ui.SessionUiHelper;
 import nl.rekijan.pathfindersecretroller.ui.fragments.PlayerCharacterFragment;
 import nl.rekijan.pathfindersecretroller.ui.fragments.ResultFragment;
@@ -39,6 +41,11 @@ import nl.rekijan.pathfindersecretroller.utilities.CommonUtils;
  */
 public class MainActivity extends AppCompatActivity {
     ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Constants
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    private static final String BANNER_AD_UNIT_ID = "ca-app-pub-8520752189469314/6261645180";
+
+    ////////////////////////////////////////////////////////////////////////////////////////////////
     /// Members
     ////////////////////////////////////////////////////////////////////////////////////////////////
     private BillingManager mBillingManager;
@@ -47,7 +54,34 @@ public class MainActivity extends AppCompatActivity {
     private ActionBarDrawerToggle mDrawerToggle;
     private OnBackPressedCallback mDrawerBackCallback;
     private SessionManager.StateListener mSessionStateListener;
+    private RekijanBannerAdView mBottomAdBar;
+    private AdConsentManager mAdConsentManager;
     private int mLastBackStackCount;
+
+    /**
+     * Reacts to the consent outcome, both at startup and after the user changed their choices in
+     * the privacy settings form. Refreshes the drawer so the "Privacy settings" row appears or
+     * disappears once the consent status is known.
+     */
+    private final AdConsentManager.Callback mAdCallback = new AdConsentManager.Callback() {
+        @Override
+        public void onReady() {
+            AppExtension app = (AppExtension) getApplicationContext();
+            if (!app.isAdsRemoved() && mBottomAdBar != null) { // may have changed while consent was loading
+                mBottomAdBar.load(BANNER_AD_UNIT_ID);
+            }
+            refreshDrawer();
+        }
+
+        @Override
+        public void onFailure(@NonNull String reason) {
+            // App still goes on; remove a banner that may no longer be allowed
+            if (mBottomAdBar != null) {
+                mBottomAdBar.destroyCurrentAd();
+            }
+            refreshDrawer();
+        }
+    };
 
     ////////////////////////////////////////////////////////////////////////////////////////////////
     /// Methods
@@ -122,6 +156,22 @@ public class MainActivity extends AppCompatActivity {
         AppExtension app = (AppExtension) getApplicationContext();
         setUpDrawer(toolbar, app);
 
+        mBottomAdBar = findViewById(R.id.bottomAdBar);
+
+//        if (!app.isAdsRemoved()) {
+//            mAdConsentManager = new AdConsentManager(this);
+//            if (BuildConfig.DEBUG) {
+//                mAdConsentManager.setDebugForceEea(true);
+//                mAdConsentManager.requestConsentThenInit(mAdCallback, "B3EEABB8EE11C2BE770B684D95219ECB");
+//            } else {
+//                mAdConsentManager.requestConsentThenInit(mAdCallback);
+//            }
+//        }
+        if (!app.isAdsRemoved()) {
+            mAdConsentManager = new AdConsentManager(this);
+            mAdConsentManager.requestConsentThenInit(mAdCallback);
+        }
+
         // Add first fragment if fresh start
         if (savedInstanceState == null) {
             String role = app.getUserRole();
@@ -164,6 +214,12 @@ public class MainActivity extends AppCompatActivity {
 
         // Initialize and start BillingManager (v8)
         mBillingManager = new BillingManager(getApplication());
+        mBillingManager.setRemoveAdsListener(() -> {
+            if (mBottomAdBar != null) {
+                mBottomAdBar.destroyCurrentAd();
+            }
+            refreshDrawer();
+        });
         mBillingManager.start(); // connects, queries product details & existing purchases
     }
 
@@ -183,6 +239,13 @@ public class MainActivity extends AppCompatActivity {
     protected void onPause() {
         super.onPause();
         ((AppExtension) getApplicationContext()).saveData();
+        if (mBottomAdBar != null) mBottomAdBar.pause();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (mBottomAdBar != null) mBottomAdBar.resume();
     }
 
     @Override
@@ -194,6 +257,7 @@ public class MainActivity extends AppCompatActivity {
         if (mBillingManager != null) {
             mBillingManager.endConnection();
         }
+        if (mBottomAdBar != null) mBottomAdBar.destroyCurrentAd();
     }
 
     @Override
@@ -257,13 +321,49 @@ public class MainActivity extends AppCompatActivity {
         bindDrawerAction(header, R.id.nav_players, () -> showDestination(SessionFragment.newInstance()));
         bindDrawerAction(header, R.id.nav_skills, () -> showDestination(SkillsManagerFragment.newInstance()));
         bindDrawerAction(header, R.id.nav_privacy, () -> CommonUtils.getInstance().privacyPolicyInfo(this));
+        bindDrawerAction(header, R.id.nav_privacy_settings, () -> {
+            if (mAdConsentManager != null) {
+                mAdConsentManager.showPrivacyOptionsForm(mAdCallback);
+            }
+        });
         bindDrawerAction(header, R.id.nav_tip, () -> {
             if (mBillingManager != null) {
                 mBillingManager.openTipDialog(this);
             }
         });
+        bindDrawerAction(header, R.id.nav_remove_ads, () -> {
+            if (mBillingManager != null) {
+                mBillingManager.purchaseRemoveAds(this);
+            }
+        });
         bindDrawerAction(header, R.id.nav_about, () -> CommonUtils.getInstance().aboutInfo(this));
         bindDrawerAction(header, R.id.nav_manual, this::showManual);
+
+        // Debug builds only: long-press "About" to reset the remove-ads test purchase
+        if (BuildConfig.DEBUG) {
+            header.findViewById(R.id.nav_about).setOnLongClickListener(v -> {
+                mDrawerLayout.closeDrawers();
+                if (mBillingManager != null) {
+                    mBillingManager.debugResetRemoveAds(this, this::onRemoveAdsReset);
+                }
+                return true;
+            });
+        }
+    }
+
+    /** Debug builds only: after the remove-ads reset, run the consent flow and show ads again. */
+    private void onRemoveAdsReset() {
+        if (mAdConsentManager == null) {
+            mAdConsentManager = new AdConsentManager(this);
+        }
+        mAdConsentManager.requestConsentThenInit(mAdCallback);
+//        if (BuildConfig.DEBUG) {
+//            mAdConsentManager.setDebugForceEea(true);
+//            mAdConsentManager.requestConsentThenInit(mAdCallback, "B3EEABB8EE11C2BE770B684D95219ECB");
+//        } else {
+//            mAdConsentManager.requestConsentThenInit(mAdCallback);
+//        }
+        refreshDrawer();
     }
 
     /** Closes the drawer and then runs the action. */
@@ -306,6 +406,21 @@ public class MainActivity extends AppCompatActivity {
         boolean isGm = ROLE_GM.equals(role) && !onRoleScreen;
 
         View header = mNavigationView.getHeaderView(0);
+
+        View removeAdsRow = header.findViewById(R.id.nav_remove_ads);
+        if (removeAdsRow != null) {
+            removeAdsRow.setVisibility(app.isAdsRemoved() ? View.GONE : View.VISIBLE);
+        }
+
+        // Only shown when Google's consent SDK says users must be able to change their choices
+        // (usually EEA/UK users) and ads are still in use.
+        View privacySettingsRow = header.findViewById(R.id.nav_privacy_settings);
+        if (privacySettingsRow != null) {
+            boolean showPrivacySettings = mAdConsentManager != null
+                    && !app.isAdsRemoved()
+                    && mAdConsentManager.isPrivacyOptionsRequired();
+            privacySettingsRow.setVisibility(showPrivacySettings ? View.VISIBLE : View.GONE);
+        }
 
         TextView roleText = header.findViewById(R.id.nav_role_textView);
         View switchButton = header.findViewById(R.id.nav_switch_role_button);

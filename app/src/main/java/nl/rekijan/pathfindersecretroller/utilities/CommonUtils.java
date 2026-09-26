@@ -9,9 +9,15 @@ import android.text.TextUtils;
 import android.view.View;
 import android.view.inputmethod.InputMethodManager;
 
+import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
+
+import com.google.firebase.firestore.FirebaseFirestoreException;
+
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.Random;
+import java.util.concurrent.TimeoutException;
 
 import nl.rekijan.pathfindersecretroller.AppExtension;
 import nl.rekijan.pathfindersecretroller.R;
@@ -199,6 +205,25 @@ public class CommonUtils {
             }
         }
         return new ArrayList<>(merged.values());
+    }
+
+    /**
+     * Picks the message to show the user for a failed online action. Users can't act on the exact
+     * cause, so only "connection problem" and "anything else" are told apart.
+     *
+     * @param e The failure from a SessionRepository or SessionManager callback.
+     * @return The string resource to show.
+     */
+    @StringRes
+    public static int onlineErrorMessage(@Nullable Exception e) {
+        if (e instanceof TimeoutException) {
+            return R.string.error_online_connection;
+        }
+        if (e instanceof FirebaseFirestoreException
+                && ((FirebaseFirestoreException) e).getCode() == FirebaseFirestoreException.Code.UNAVAILABLE) {
+            return R.string.error_online_connection;
+        }
+        return R.string.error_online_generic;
     }
 
     ////////////////////////////////////////////////////////////////////////////////////////////////

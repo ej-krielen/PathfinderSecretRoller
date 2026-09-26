@@ -3,6 +3,8 @@ package nl.rekijan.pathfindersecretroller;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Application;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -45,14 +47,28 @@ public class BillingManager implements PurchasesUpdatedListener {
     ////////////////////////////////////////////////////////////////////////////////////////////////
     private static final String ITEM_SKU_FIVE = "fiveeurodonation";
     private static final String ITEM_SKU_TEN = "teneurodonation";
+    private static final String ITEM_SKU_REMOVE_ADS = "remove_ads";
     private static final String LOG_TAG = "BillingManager";
 
     ////////////////////////////////////////////////////////////////////////////////////////////////
     /// Members
     ////////////////////////////////////////////////////////////////////////////////////////////////
     private final Application mApp;
+    private final Handler mMainHandler = new Handler(Looper.getMainLooper());
     private BillingClient mBillingClient;
     private final Map<String, ProductDetails> mProductDetailsMap = new HashMap<>();
+    private RemoveAdsListener mRemoveAdsListener;
+
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Interfaces
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /**
+     * Notified when the remove-ads purchase is confirmed (fresh purchase, or found on restore).
+     * Always called on the main thread, so implementations may touch views directly.
+     */
+    public interface RemoveAdsListener {
+        void onAdsRemoved();
+    }
 
     ////////////////////////////////////////////////////////////////////////////////////////////////
     /// Constructor
@@ -74,6 +90,14 @@ public class BillingManager implements PurchasesUpdatedListener {
         if (mBillingClient != null) {
             mBillingClient.endConnection();
         }
+    }
+
+    /**
+     * Registers a listener that fires once, on the main thread, as soon as the remove-ads purchase
+     * is confirmed (either a fresh purchase, or one found while restoring purchases on startup).
+     */
+    public void setRemoveAdsListener(RemoveAdsListener listener) {
+        this.mRemoveAdsListener = listener;
     }
 
     ////////////////////////////////////////////////////////////////////////////////////////////////
@@ -148,6 +172,90 @@ public class BillingManager implements PurchasesUpdatedListener {
         dialog.show();
     }
 
+    /**
+     * Launches the purchase flow for the one-time "remove ads" product.
+     * Does nothing (with a toast) if product details haven't loaded yet, or if it was already bought.
+     *
+     * @param callingActivity The activity used to launch the billing flow.
+     */
+    public void purchaseRemoveAds(Activity callingActivity) {
+        AppExtension app = (AppExtension) mApp;
+        if (app.isAdsRemoved()) {
+            Toast.makeText(callingActivity, "Ads are already removed", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        ProductDetails details = mProductDetailsMap.get(ITEM_SKU_REMOVE_ADS);
+        if (details == null) {
+            Toast.makeText(callingActivity, "Billing client not ready, please try again", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        launchBillingFlow(callingActivity, details);
+    }
+
+    /**
+     * DEBUG BUILDS ONLY. Consumes the remove-ads purchase so it can be bought again, and clears the
+     * local flag. Refunding a test purchase in the Play Console does not always reach
+     * queryPurchasesAsync() right away; consuming it does. Does nothing in release builds.
+     *
+     * @param activity Used for the result toast.
+     * @param onDone   Runs on the main thread after the reset succeeded, e.g. to show ads again.
+     */
+    public void debugResetRemoveAds(Activity activity, @Nullable Runnable onDone) {
+        if (!BuildConfig.DEBUG) {
+            return;
+        }
+        if (mBillingClient == null || !mBillingClient.isReady()) {
+            Toast.makeText(activity, "Billing client not ready, please try again", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        QueryPurchasesParams params = QueryPurchasesParams.newBuilder()
+                .setProductType(BillingClient.ProductType.INAPP)
+                .build();
+
+        mBillingClient.queryPurchasesAsync(params, (billingResult, purchases) -> {
+            if (billingResult.getResponseCode() != BillingClient.BillingResponseCode.OK) {
+                showToastOnMain("Reset failed: could not query purchases ("
+                        + billingResult.getResponseCode() + ")");
+                return;
+            }
+
+            Purchase removeAdsPurchase = null;
+            for (Purchase p : purchases) {
+                if (p.getProducts().contains(ITEM_SKU_REMOVE_ADS)) {
+                    removeAdsPurchase = p;
+                    break;
+                }
+            }
+
+            if (removeAdsPurchase == null) {
+                // Nothing to consume at Google's side; only the local flag was left behind
+                clearLocalRemoveAds();
+                Log.d(LOG_TAG, "debugResetRemoveAds: no purchase found, local flag cleared");
+                showToastOnMain("No remove-ads purchase found; local flag cleared");
+                runOnMain(onDone);
+                return;
+            }
+
+            ConsumeParams consumeParams = ConsumeParams.newBuilder()
+                    .setPurchaseToken(removeAdsPurchase.getPurchaseToken())
+                    .build();
+            mBillingClient.consumeAsync(consumeParams, (result, outToken) -> {
+                Log.d(LOG_TAG, "debugResetRemoveAds: consume result=" + result.getResponseCode());
+                if (result.getResponseCode() == BillingClient.BillingResponseCode.OK) {
+                    clearLocalRemoveAds();
+                    showToastOnMain("Remove-ads purchase reset");
+                    runOnMain(onDone);
+                } else {
+                    showToastOnMain("Reset failed: " + result.getResponseCode()
+                            + " " + result.getDebugMessage());
+                }
+            });
+        });
+    }
+
     ////////////////////////////////////////////////////////////////////////////////////////////////
     /// Private helpers
     ////////////////////////////////////////////////////////////////////////////////////////////////
@@ -186,6 +294,10 @@ public class BillingManager implements PurchasesUpdatedListener {
                 QueryProductDetailsParams.Product.newBuilder()
                         .setProductId(ITEM_SKU_TEN)
                         .setProductType(BillingClient.ProductType.INAPP)
+                        .build(),
+                QueryProductDetailsParams.Product.newBuilder()
+                        .setProductId(ITEM_SKU_REMOVE_ADS)
+                        .setProductType(BillingClient.ProductType.INAPP)
                         .build()
         );
 
@@ -211,6 +323,8 @@ public class BillingManager implements PurchasesUpdatedListener {
                 .build();
 
         mBillingClient.queryPurchasesAsync(params, (billingResult, purchases) -> {
+            Log.d(LOG_TAG, "queryPurchases: code=" + billingResult.getResponseCode()
+                    + " count=" + purchases.size());
             if (billingResult.getResponseCode() == BillingClient.BillingResponseCode.OK) {
                 for (Purchase p : purchases) {
                     handlePurchase(p);
@@ -220,21 +334,69 @@ public class BillingManager implements PurchasesUpdatedListener {
     }
 
     private void handlePurchase(Purchase purchase) {
-        if (purchase.getPurchaseState() == PurchaseState.PURCHASED) {
-            if (!purchase.isAcknowledged()) {
-                AcknowledgePurchaseParams params = AcknowledgePurchaseParams.newBuilder()
-                        .setPurchaseToken(purchase.getPurchaseToken())
-                        .build();
-                mBillingClient.acknowledgePurchase(params, result -> {
-                    if (result.getResponseCode() == BillingClient.BillingResponseCode.OK) {
+        Log.d(LOG_TAG, "handlePurchase: state=" + purchase.getPurchaseState()
+                + " products=" + purchase.getProducts()
+                + " acknowledged=" + purchase.isAcknowledged());
+
+        if (purchase.getPurchaseState() != PurchaseState.PURCHASED) {
+            return;
+        }
+
+        boolean isRemoveAds = purchase.getProducts().contains(ITEM_SKU_REMOVE_ADS);
+
+        if (!purchase.isAcknowledged()) {
+            AcknowledgePurchaseParams params = AcknowledgePurchaseParams.newBuilder()
+                    .setPurchaseToken(purchase.getPurchaseToken())
+                    .build();
+            mBillingClient.acknowledgePurchase(params, result -> {
+                Log.d(LOG_TAG, "acknowledgePurchase result=" + result.getResponseCode()
+                        + " isRemoveAds=" + isRemoveAds);
+                if (result.getResponseCode() == BillingClient.BillingResponseCode.OK) {
+                    if (isRemoveAds) {
+                        onRemoveAdsConfirmed();
+                    } else {
                         consumePurchase(purchase.getPurchaseToken());
-                        Toast.makeText(mApp, "Thank you for your tip!", Toast.LENGTH_LONG).show();
+                        // This callback runs on a Billing background thread
+                        showToastOnMain("Thank you for your tip!");
                     }
-                });
+                }
+            });
+        } else {
+            Log.d(LOG_TAG, "handlePurchase: already acknowledged, isRemoveAds=" + isRemoveAds);
+            if (isRemoveAds) {
+                onRemoveAdsConfirmed();
             } else {
                 consumePurchase(purchase.getPurchaseToken());
             }
         }
+    }
+
+    /**
+     * Persists the remove-ads flag and notifies the listener on the main thread, if any. Safe to
+     * call repeatedly (e.g. once from a fresh purchase and again from the startup restore query),
+     * and from any thread: Billing callbacks usually arrive on a background thread.
+     */
+    private void onRemoveAdsConfirmed() {
+        AppExtension app = (AppExtension) mApp;
+        boolean wasAlreadyKnown = app.isAdsRemoved();
+        app.setAdsRemoved(true);
+        app.saveData();
+
+        Log.d(LOG_TAG, "onRemoveAdsConfirmed: wasAlreadyKnown=" + wasAlreadyKnown
+                + " listener=" + (mRemoveAdsListener != null));
+
+        if (!wasAlreadyKnown && mRemoveAdsListener != null) {
+            // Capture now, so a later setRemoveAdsListener() cannot swap it out mid-post
+            RemoveAdsListener listener = mRemoveAdsListener;
+            mMainHandler.post(listener::onAdsRemoved);
+        }
+    }
+
+    /** Clears the persisted remove-ads flag. Only used by the debug reset. */
+    private void clearLocalRemoveAds() {
+        AppExtension app = (AppExtension) mApp;
+        app.setAdsRemoved(false);
+        app.saveData();
     }
 
     private void consumePurchase(String token) {
@@ -256,5 +418,16 @@ public class BillingManager implements PurchasesUpdatedListener {
                 .setProductDetailsParamsList(Collections.singletonList(pdParams))
                 .build();
         mBillingClient.launchBillingFlow(activity, flow);
+    }
+
+    /** Billing callbacks are not guaranteed to arrive on the main thread; toasts must. */
+    private void showToastOnMain(String message) {
+        mMainHandler.post(() -> Toast.makeText(mApp, message, Toast.LENGTH_LONG).show());
+    }
+
+    private void runOnMain(@Nullable Runnable action) {
+        if (action != null) {
+            mMainHandler.post(action);
+        }
     }
 }

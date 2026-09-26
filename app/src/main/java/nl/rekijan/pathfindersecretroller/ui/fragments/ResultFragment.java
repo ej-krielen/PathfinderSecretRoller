@@ -92,7 +92,6 @@ public class ResultFragment extends Fragment {
         mAdapter = new ResultAdapter(app, playersWithSkill, mSkillName);
 
         RecyclerView skillsRecyclerView = fragmentView.findViewById(R.id.result_recyclerView);
-        skillsRecyclerView.setHasFixedSize(true);
         skillsRecyclerView.setLayoutManager(new LinearLayoutManager(getActivity()));
         skillsRecyclerView.setAdapter(mAdapter);
 

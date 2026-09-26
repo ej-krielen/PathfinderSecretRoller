@@ -11,6 +11,7 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.SecretRoller"
         tools:ignore="GoogleAppIndexingWarning">
+        <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-8520752189469314~7713404211"/>
         <activity
             android:name=".MainActivity"
             android:exported="true"

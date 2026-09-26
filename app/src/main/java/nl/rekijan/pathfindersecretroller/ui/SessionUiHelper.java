@@ -8,11 +8,15 @@ import android.content.Context;
 import android.content.Intent;
 import android.text.InputFilter;
 import android.text.TextUtils;
-import android.util.Log;
+import android.view.View;
 import android.widget.EditText;
+import android.widget.ImageButton;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
@@ -31,6 +35,37 @@ import nl.rekijan.pathfindersecretroller.data.SessionRepository;
  */
 public final class SessionUiHelper {
     private SessionUiHelper() {
+    }
+
+    /**
+     * Fills a session status row (layout_session_status_row): the session code with a share button
+     * on the active background while a session is active, or the standalone status on the inactive
+     * background otherwise. Tapping the code opens the dialog with copy and share.
+     *
+     * @param activity The activity hosting the row.
+     * @param row      The included session status row.
+     * @param code     The current session code, or null when there is no session.
+     */
+    public static void bindSessionStatusRow(@NonNull Activity activity, @NonNull View row, @Nullable String code) {
+        TextView status = row.findViewById(R.id.session_status_textView);
+        ImageButton share = row.findViewById(R.id.session_share_button);
+
+        if (code == null) {
+            status.setText(R.string.status_session_none);
+            row.setBackgroundColor(ContextCompat.getColor(activity, R.color.session_inactive_background));
+            status.setOnClickListener(null);
+            share.setOnClickListener(null);
+            share.setVisibility(View.GONE);
+        } else {
+            status.setText(activity.getString(R.string.status_session_active, code));
+            row.setBackgroundColor(ContextCompat.getColor(activity, R.color.session_active_background));
+            status.setOnClickListener(v -> showSessionCodeDialog(activity, code));
+            share.setOnClickListener(v -> shareSessionCode(activity, code));
+            share.setVisibility(View.VISIBLE);
+        }
+        // setOnClickListener(null) does not reset these, so set them explicitly
+        status.setClickable(code != null);
+        status.setFocusable(code != null);
     }
 
     /** Starts a new session and shows its code when it succeeded. */
@@ -102,7 +137,6 @@ public final class SessionUiHelper {
 
                             @Override
                             public void onFailure(Exception e) {
-                                Log.w("SessionUiHelper", "stopSession: could not close the session online", e);
                                 Toast.makeText(app, R.string.error_session_close_failed, Toast.LENGTH_LONG).show();
                             }
                         }))
@@ -150,7 +184,6 @@ public final class SessionUiHelper {
 
             @Override
             public void onFailure(Exception e) {
-                Log.w("SessionUiHelper", "connect: could not check session", e);
                 Toast.makeText(app, R.string.error_session_check_failed, Toast.LENGTH_LONG).show();
             }
         });

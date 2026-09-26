@@ -6,7 +6,6 @@ import android.content.Context;
 import android.os.Bundle;
 import android.text.InputFilter;
 import android.text.TextUtils;
-import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -186,7 +185,6 @@ public class PlayerCharacterFragment extends Fragment {
 
             @Override
             public void onFailure(Exception e) {
-                Log.w("PlayerCharacterFragment", "sendToGm: could not check session " + code, e);
                 Toast.makeText(app, R.string.error_session_check_failed, Toast.LENGTH_LONG).show();
             }
         });
@@ -203,7 +201,6 @@ public class PlayerCharacterFragment extends Fragment {
 
             @Override
             public void onFailure(Exception e) {
-                Log.w("PlayerCharacterFragment", "uploadPlayer: failed for session " + code, e);
                 Toast.makeText(app, R.string.status_send_failure, Toast.LENGTH_LONG).show();
             }
         });

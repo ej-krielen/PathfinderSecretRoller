@@ -7,12 +7,9 @@ import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageButton;
-import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.core.content.ContextCompat;
 import androidx.core.view.MenuProvider;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.Lifecycle;
@@ -37,11 +34,9 @@ import nl.rekijan.pathfindersecretroller.utilities.CommonUtils;
  * @since 4-3-2019
  */
 public class SessionFragment extends Fragment {
-    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// /////////////////////////////////////////////////////////////////////////////////////////////
     /// Members
-    ////////////////////////////////////////////////////////////////////////////////////////////////
-    private TextView mSessionStatusTextView;
-    private ImageButton mSessionShareButton;
+    /// /////////////////////////////////////////////////////////////////////////////////////////////
     private View mSessionStatusRow;
     private SessionManager.StateListener mStateListener;
 
@@ -53,20 +48,15 @@ public class SessionFragment extends Fragment {
      *
      * @return A new instance of SessionFragment.
      */
-    public static SessionFragment newInstance() {
+    public static SessionFragment newInstance () {
         return new SessionFragment();
     }
 
-    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// /////////////////////////////////////////////////////////////////////////////////////////////
     /// Override methods
-    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// /////////////////////////////////////////////////////////////////////////////////////////////
     @Override
-    public void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-    }
-
-    @Override
-    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, Bundle savedInstanceState) {
+    public View onCreateView (@NonNull LayoutInflater inflater, @Nullable ViewGroup container, Bundle savedInstanceState) {
         View fragmentView = inflater.inflate(R.layout.fragment_session, container, false);
         final AppExtension app = (AppExtension) requireActivity().getApplicationContext();
 
@@ -76,8 +66,6 @@ public class SessionFragment extends Fragment {
         playersRecyclerView.setLayoutManager(llm);
         playersRecyclerView.setAdapter(app.getPlayerAdapter());
 
-        mSessionStatusTextView = fragmentView.findViewById(R.id.session_status_textView);
-        mSessionShareButton = fragmentView.findViewById(R.id.session_share_button);
         mSessionStatusRow = fragmentView.findViewById(R.id.session_status_row);
 
         String activeSessionCode = app.getCurrentSessionCode();
@@ -99,23 +87,21 @@ public class SessionFragment extends Fragment {
 
         requireActivity().addMenuProvider(new MenuProvider() {
             @Override
-            public void onCreateMenu(@NonNull Menu menu, @NonNull MenuInflater menuInflater) {
+            public void onCreateMenu (@NonNull Menu menu, @NonNull MenuInflater menuInflater) {
                 menuInflater.inflate(R.menu.menu_players, menu);
             }
 
             @Override
-            public void onPrepareMenu(@NonNull Menu menu) {
+            public void onPrepareMenu (@NonNull Menu menu) {
                 MenuItem addItem = menu.findItem(R.id.menu_action_add_player);
                 if (addItem != null) {
                     boolean sessionActive = app.getCurrentSessionCode() != null;
-                    addItem.setTitle(sessionActive
-                            ? R.string.menu_title_add_manual_player
-                            : R.string.menu_title_add_player);
+                    addItem.setTitle(sessionActive ? R.string.menu_title_add_manual_player : R.string.menu_title_add_player);
                 }
             }
 
             @Override
-            public boolean onMenuItemSelected(@NonNull MenuItem menuItem) {
+            public boolean onMenuItemSelected (@NonNull MenuItem menuItem) {
                 if (menuItem.getItemId() == R.id.menu_action_add_player) {
                     addPlayer();
                     return true;
@@ -128,10 +114,11 @@ public class SessionFragment extends Fragment {
     }
 
     @Override
-    public void onDestroyView() {
+    public void onDestroyView () {
         super.onDestroyView();
         AppExtension app = (AppExtension) requireContext().getApplicationContext();
         app.getSessionManager().removeStateListener(mStateListener);
+        mSessionStatusRow = null;
     }
 
     ////////////////////////////////////////////////////////////////////////////////////////////////
@@ -141,7 +128,7 @@ public class SessionFragment extends Fragment {
      * Adds a new player with a unique default name and the master skill list. During a session
      * the new player is a manual player: it stays when session players come and go.
      */
-    private void addPlayer() {
+    private void addPlayer () {
         AppExtension app = (AppExtension) requireActivity().getApplicationContext();
 
         String playerName;
@@ -173,36 +160,21 @@ public class SessionFragment extends Fragment {
                 }
             }
             app.getPlayerAdapter().setPlayers(reordered);
-        } else {
+        }
+        else {
             app.getPlayerAdapter().add(playerModel);
         }
         app.saveData();
     }
 
-    /** Updates the status bar to reflect whether a session is currently active. */
-    private void updateSessionStatusUI() {
-        if (mSessionStatusTextView == null) {
+    /**
+     * Updates the status row to reflect whether a session is currently active.
+     */
+    private void updateSessionStatusUI () {
+        if (mSessionStatusRow == null) {
             return;
         }
         AppExtension app = (AppExtension) requireActivity().getApplicationContext();
-        String code = app.getCurrentSessionCode();
-        if (code != null) {
-            mSessionStatusTextView.setText(getString(R.string.status_session_active, code));
-            mSessionStatusRow.setBackgroundColor(
-                    ContextCompat.getColor(requireContext(), R.color.session_active_background));
-            mSessionStatusTextView.setOnClickListener(v ->
-                    SessionUiHelper.showSessionCodeDialog(requireActivity(), code));
-
-            mSessionShareButton.setVisibility(View.VISIBLE);
-            mSessionShareButton.setOnClickListener(v ->
-                    SessionUiHelper.shareSessionCode(requireActivity(), code));
-        } else {
-            mSessionStatusTextView.setText(R.string.status_session_none);
-            mSessionStatusRow.setBackgroundColor(
-                    ContextCompat.getColor(requireContext(), R.color.session_inactive_background));
-            mSessionStatusTextView.setOnClickListener(null);
-
-            mSessionShareButton.setVisibility(View.GONE);
-        }
+        SessionUiHelper.bindSessionStatusRow(requireActivity(), mSessionStatusRow, app.getCurrentSessionCode());
     }
 }

@@ -1,1 +1,7 @@
 include ':app'
+//// Tijdelijk: gebruik de lokale RekijanAds in plaats van de JitPack-versie
+//includeBuild('E:/Android/Projects/RekijanAds') {
+//    dependencySubstitution {
+//        substitute module('com.github.ej-krielen:RekijanAds') using project(':rekijan-ads')
+//    }
+//}

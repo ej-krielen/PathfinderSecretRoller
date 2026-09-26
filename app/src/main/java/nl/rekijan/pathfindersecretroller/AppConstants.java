@@ -14,6 +14,7 @@ public class AppConstants {
     public static final String GSON_TAG_PLAYER_LIST = "GSON_TAG_PLAYER_LIST";
     public static final String GSON_TAG_LOCAL_PLAYERS_BACKUP = "gsonLocalPlayersBackup";
     public static final String SHARED_PREF_TAG = "SHARED_PREF_TAG";
+    public static final String ADS_REMOVED_TAG = "ads_removed";
     public static final String PREF_LAST_SESSION_CODE = "lastSessionCode";
     public static final String PLAYER_MODEL_POSITION = "PLAYER_MODEL_POSITION";
     public static final String SKILL_MODEL_POSITION = "SKILL_MODEL_POSITION";

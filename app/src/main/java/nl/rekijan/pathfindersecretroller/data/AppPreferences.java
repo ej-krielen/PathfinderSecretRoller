@@ -1,5 +1,6 @@
 package nl.rekijan.pathfindersecretroller.data;
 
+import static nl.rekijan.pathfindersecretroller.AppConstants.ADS_REMOVED_TAG;
 import static nl.rekijan.pathfindersecretroller.AppConstants.CURRENT_SESSION_CODE_TAG;
 import static nl.rekijan.pathfindersecretroller.AppConstants.DC_DIFFICULTY;
 import static nl.rekijan.pathfindersecretroller.AppConstants.DC_LEVEL;
@@ -70,5 +71,13 @@ public class AppPreferences {
 
     public void setDCDifficulty(int difficulty) {
         prefs.edit().putInt(DC_DIFFICULTY, difficulty).apply();
+    }
+
+    public boolean isAdsRemoved() {
+        return prefs.getBoolean(ADS_REMOVED_TAG, false);
+    }
+
+    public void setAdsRemoved(boolean adsRemoved) {
+        prefs.edit().putBoolean(ADS_REMOVED_TAG, adsRemoved).apply();
     }
 }

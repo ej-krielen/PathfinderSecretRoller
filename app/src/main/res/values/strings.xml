@@ -18,6 +18,7 @@
     <string name="menu_title_reroll">Reroll</string>
     <string name="menu_title_about">About</string>
     <string name="action_privacy">Privacy Policy</string>
+    <string name="action_privacy_settings">Privacy Settings</string>
     <string name="action_tip">Tip the dev</string>
 
     <!-- Navigation drawer   -->
@@ -29,10 +30,12 @@
     <string name="nav_role_none">No role chosen yet</string>
     <string name="nav_view_players">View players</string>
     <string name="nav_view_skills">View skills</string>
+    <string name="nav_group_support">Support me</string>
     <string name="nav_group_misc">Misc</string>
     <string name="nav_category_session">Session</string>
     <string name="nav_category_characters">Characters</string>
     <string name="nav_home_gm">Roll skills</string>
+    <string name="nav_remove_ads">Remove Ads</string>
 
     <!-- ===== Choose role ===== -->
     <string name="role_choice_gm">I am the GM</string>
@@ -44,6 +47,7 @@
     <string name="dialog_session_started_message">Share this code with your players:\n\n%1$s</string>
     <string name="status_starting_session">Starting session…</string>
     <string name="status_session_start_failed">Couldn\'t start session, please try again</string>
+    <string name="session_banner_text">Session code: %1$s</string>
 
     <string name="status_session_active">Session active: %1$s</string>
     <string name="status_session_none">Standalone mode (no active session)</string>
@@ -58,7 +62,7 @@
 
     <!-- ===== Player connect ===== -->
     <string name="label_session_code">Session code:</string>
-    <string name="hint_session_code">Ask your GM for his session code</string>
+    <string name="hint_session_code">Ask your GM for the session code</string>
     <string name="label_player_name">Character name:</string>
     <string name="hint_player_name">Enter name of the character</string>
     <string name="button_send_to_gm">Send to GM</string>
@@ -184,8 +188,7 @@
     <string name="rarity_unique">Unique</string>
 
     <!-- ===== Privacy / Tip dialogs ===== -->
-    <string name="dialog_privacy_info">This app does not collect or share any of your data. See our website for more info.</string>
-    <string name="dialog_privacy_info_title">Privacy Policy</string>
+    <string name="dialog_privacy_info">Without a session, everything stays on your device.\n\n<b>Sessions</b>\nWhen you start a session or send a character to one, the session and the characters sent to it (name, skills, proficiency and modifier) are stored with Google Firebase, linked to an anonymous ID. No account, e-mail address or real name is needed. A session expires 30 days after the GM last used it. Closing it for everyone deletes it right away.\n\n<b>Ads</b>\nThe free version shows ads from Google AdMob, which may use your device\'s advertising ID. Where the law requires it, you are asked for consent first. You can change your choice under Privacy Settings. Buying Remove Ads turns the ads off.\n\n<b>Purchases</b>\nTips and Remove Ads are handled by Google Play. Your payment details are never shared with the developer.\n\nThe full privacy policy is on the website.</string>    <string name="dialog_privacy_info_title">Privacy Policy</string>
 
     <string name="tip_dialog_title">Tip the developer</string>
     <string name="tip_dialog_select">Select your amount\n \nAmount is before taxes, total price in your currency is displayed next to it.</string>
@@ -196,4 +199,8 @@
     <string name="nav_manual">How to use</string>
     <string name="manual_title">How to use Secret Roller</string>
     <string name="manual_text">Secret Roller rolls secret checks for you, so your players never see the result. Pick your role first; you can switch it any time from the menu.\n\n<b>GM without a session</b>\nEverything stays on your device and works offline. Add your players and their skills yourself, and keep their proficiencies and modifiers up to date.\n\n<b>GM with a session</b>\nChoose <i>Start session</i> in the menu. The app creates a code; share it with your players. Each player picks the Player role, enters the code, fills in their own character and taps <i>Send to GM</i>. Their character then appears on your screen. When a player sends again, their character is updated.\n\nWhile a session is running you can\'t edit skills or the players who joined. Someone without the app can still take part: tap <i>+</i> to add a manual player and fill in their character yourself. Manual players stay after the session ends. <i>Stop session</i> brings back the other players you had before; you can also close the session for your players, which deletes it online. A session needs an internet connection.\n\n<b>Player</b>\nFill in your character (name, skills, proficiency and modifier), enter the code your GM gave you and tap <i>Send to GM</i>. Your character is saved on your device, so you only need to enter a new code next time.</string>
+
+
+    <string name="error_online_connection">Couldn\'t reach the server. Check your internet connection and try again.</string>
+    <string name="error_online_generic">Something went wrong while contacting the server. Please try again later.</string>
 </resources>

@@ -1,11 +1,14 @@
 package nl.rekijan.pathfindersecretroller.data;
 
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.google.android.gms.tasks.Task;
+import com.google.android.gms.tasks.TaskCompletionSource;
 import com.google.android.gms.tasks.Tasks;
 import com.google.firebase.Timestamp;
 import com.google.firebase.firestore.DocumentReference;
@@ -16,7 +19,6 @@ import com.google.firebase.firestore.FirebaseFirestoreException;
 import com.google.firebase.firestore.ListenerRegistration;
 import com.google.firebase.firestore.QueryDocumentSnapshot;
 import com.google.firebase.firestore.Source;
-import com.google.firebase.firestore.WriteBatch;
 
 import java.util.ArrayList;
 import java.util.Date;
@@ -25,24 +27,34 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 import nl.rekijan.pathfindersecretroller.models.PlayerModel;
 
 /**
- * Owns all Firestore access for sessions and their players. Fragments talk
- * to this class instead of calling FirebaseFirestore directly, so the
- * data-access details (paths, field names, TTL handling) live in one place.
- *
- * A session lives until {@link #SESSION_RETENTION_DAYS} days after the GM last used it. The GM's app
- * renews the expiry (session and player documents) when it starts or reconnects.
+ * Owns all Firestore access for sessions and their players. Fragments talk to this class instead
+ * of calling FirebaseFirestore directly, so the data-access details (paths, field names, expiry
+ * handling) live in one place.
+ * <p>
+ * A session lives until {@link #SESSION_RETENTION_DAYS} days after the GM last used it. The GM's
+ * app renews the expiry of the session and its player profiles when it starts or reconnects. This
+ * is not a Firestore TTL: expired sessions are removed by {@link #cleanupExpiredSessions}, and the
+ * security rules refuse new writes once a session has expired.
+ * <p>
+ * Writes that touch many player profiles (deleting, renewing) are done one by one instead of in a
+ * batch, so a session with many players cannot hit the batch limit for rule lookups.
+ * <p>
+ * Actions the user waits for report failure after at most {@link #TIMEOUT_SECONDS} seconds and
+ * log the cause. Background work (renewing, cleanup) has no timeout and only logs.
  *
  * @author Erik-Jan Krielen rekijan.apps@gmail.com
  * @since 15-9-2026
  */
 public class SessionRepository {
-    /// /////////////////////////////////////////////////////////////////////////////////////////////
+    ////////////////////////////////////////////////////////////////////////////////////////////////
     /// Constants
-    /// /////////////////////////////////////////////////////////////////////////////////////////////
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    private static final String TAG = "SessionRepository";
     private static final String COLLECTION_SESSIONS = "sessions";
     private static final String COLLECTION_PLAYERS = "players";
     private static final String ALLOWED_SESSION_CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no 0/O/1/I, avoids mix-ups
@@ -55,36 +67,33 @@ public class SessionRepository {
     private static final long SESSION_RETENTION_DAYS = 30;
     /** The expiry is only renewed when that gains at least this many days, to avoid needless writes. */
     private static final long MIN_EXTENSION_GAIN_DAYS = 1;
+    /** An online action that takes longer than this is reported as failed, so the user is never left waiting. */
+    private static final long TIMEOUT_SECONDS = 15;
 
-    /// /////////////////////////////////////////////////////////////////////////////////////////////
+    ////////////////////////////////////////////////////////////////////////////////////////////////
     /// Members
-    /// /////////////////////////////////////////////////////////////////////////////////////////////
+    ////////////////////////////////////////////////////////////////////////////////////////////////
     private final FirebaseFirestore db = FirebaseFirestore.getInstance();
+    private final Handler mMainHandler = new Handler(Looper.getMainLooper());
 
     ////////////////////////////////////////////////////////////////////////////////////////////////
-    /// Methods
+    /// Callback interfaces
     ////////////////////////////////////////////////////////////////////////////////////////////////
-    /**
-     * Callback for creating a new session.
-     */
+    /** Callback for creating a new session. */
     public interface SessionStartCallback {
         void onSuccess (String sessionCode);
 
         void onFailure (Exception e);
     }
 
-    /**
-     * Callback for a player sending data to the GM
-     */
+    /** Callback for a player sending data to the GM. */
     public interface SaveCallback {
         void onSuccess ();
 
         void onFailure (Exception e);
     }
 
-    /**
-     * Listener for live updates to the player list in a session.
-     */
+    /** Listener for live updates to the player list in a session. */
     public interface PlayersUpdateListener {
         void onPlayersUpdated (List<PlayerModel> players);
 
@@ -93,25 +102,29 @@ public class SessionRepository {
 
     /** Callback for checking whether a session exists. */
     public interface SessionExistsCallback {
-        void onResult(boolean exists);
+        void onResult (boolean exists);
 
-        void onFailure(Exception e);
+        void onFailure (Exception e);
     }
 
     /** Callback for looking up the expiry time of a session. */
     public interface SessionExpiryCallback {
         /** @param expiresAt The expiry time, or null if the session does not exist or has expired. */
-        void onResult(@Nullable Timestamp expiresAt);
+        void onResult (@Nullable Timestamp expiresAt);
 
-        void onFailure(Exception e);
+        void onFailure (Exception e);
     }
+
     /** Callback for removing a session online. */
     public interface SessionDeleteCallback {
-        void onSuccess();
+        void onSuccess ();
 
-        void onFailure(Exception e);
+        void onFailure (Exception e);
     }
 
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Methods
+    ////////////////////////////////////////////////////////////////////////////////////////////////
     /**
      * Deletes a session online: first all player profiles, then the session document itself. The
      * order matters, because the rules let the GM delete players only while the session still exists.
@@ -121,19 +134,31 @@ public class SessionRepository {
      * @param sessionCode The code of the session to delete.
      * @param callback    Reports success, or the first failure. On failure the session stays online.
      */
-    public void deleteSession(@NonNull String sessionCode, @NonNull SessionDeleteCallback callback) {
+    public void deleteSession (@NonNull String sessionCode, @NonNull SessionDeleteCallback callback) {
         DocumentReference sessionRef = db.collection(COLLECTION_SESSIONS).document(sessionCode);
-        sessionRef.collection(COLLECTION_PLAYERS).get(Source.SERVER).addOnSuccessListener(players -> {
-            List<Task<Void>> deletes = new ArrayList<>();
-            for (QueryDocumentSnapshot playerDoc : players) {
-                deletes.add(playerDoc.getReference().delete());
-            }
-            Tasks.whenAll(deletes).addOnSuccessListener(unused ->
-                    sessionRef.delete()
-                            .addOnSuccessListener(done -> callback.onSuccess())
-                            .addOnFailureListener(callback::onFailure)
-            ).addOnFailureListener(callback::onFailure);
-        }).addOnFailureListener(callback::onFailure);
+        withTimeout(sessionRef.collection(COLLECTION_PLAYERS).get(Source.SERVER), "deleteSession read players " + sessionCode)
+                .addOnSuccessListener(players -> {
+                    List<Task<Void>> deletes = new ArrayList<>();
+                    for (QueryDocumentSnapshot playerDoc : players) {
+                        deletes.add(playerDoc.getReference().delete());
+                    }
+                    withTimeout(Tasks.whenAll(deletes), "deleteSession delete players " + sessionCode)
+                            .addOnSuccessListener(unused ->
+                                    withTimeout(sessionRef.delete(), "deleteSession delete session " + sessionCode)
+                                            .addOnSuccessListener(done -> callback.onSuccess())
+                                            .addOnFailureListener(e -> {
+                                                Log.w(TAG, "deleteSession: failed to delete session " + sessionCode, e);
+                                                callback.onFailure(e);
+                                            }))
+                            .addOnFailureListener(e -> {
+                                Log.w(TAG, "deleteSession: failed to delete players of " + sessionCode, e);
+                                callback.onFailure(e);
+                            });
+                })
+                .addOnFailureListener(e -> {
+                    Log.w(TAG, "deleteSession: failed to read players of " + sessionCode, e);
+                    callback.onFailure(e);
+                });
     }
 
     /**
@@ -152,16 +177,22 @@ public class SessionRepository {
         sessionData.put(KEY_GM_UID, gmUid);
         sessionData.put(KEY_EXPIRES_AT, calculateExpiryTimestamp());
 
-        db.collection(COLLECTION_SESSIONS).document(code).set(sessionData).addOnSuccessListener(unused -> {
-            callback.onSuccess(code);
-            cleanupExpiredSessions(gmUid);
-        }).addOnFailureListener(callback :: onFailure);
+        DocumentReference sessionRef = db.collection(COLLECTION_SESSIONS).document(code);
+        withTimeout(sessionRef.set(sessionData), "createSession " + code)
+                .addOnSuccessListener(unused -> {
+                    callback.onSuccess(code);
+                    cleanupExpiredSessions(gmUid);
+                })
+                .addOnFailureListener(e -> {
+                    Log.w(TAG, "createSession: failed for " + code, e);
+                    callback.onFailure(e);
+                });
     }
 
     /**
      * Attaches a live listener to sessions/{code}/players. Fires with the full, current player list
      * on every change. Caller owns the returned ListenerRegistration and must remove() it when done
-     * (e.g. in onDestroyView) to stop background reads.
+     * (e.g. in onDestroyView) to stop background reads. No timeout: a listener is meant to stay open.
      *
      * @param sessionCode The code of the session to listen to.
      * @param listener    Receives the full player list on every change, or an error.
@@ -169,20 +200,21 @@ public class SessionRepository {
      */
     @NonNull
     public ListenerRegistration listenToPlayers (@NonNull String sessionCode, @NonNull PlayersUpdateListener listener) {
-        return db.collection(COLLECTION_SESSIONS).document(sessionCode).collection(COLLECTION_PLAYERS).addSnapshotListener((querySnapshot, error) -> {
-            if (error != null) {
-                listener.onError(error);
-                return;
-            }
-            if (querySnapshot == null) {
-                return;
-            }
-            List<PlayerModel> players = new ArrayList<>();
-            for (QueryDocumentSnapshot doc : querySnapshot) {
-                players.add(doc.toObject(PlayerModel.class));
-            }
-            listener.onPlayersUpdated(players);
-        });
+        return db.collection(COLLECTION_SESSIONS).document(sessionCode).collection(COLLECTION_PLAYERS)
+                .addSnapshotListener((querySnapshot, error) -> {
+                    if (error != null) {
+                        listener.onError(error);
+                        return;
+                    }
+                    if (querySnapshot == null) {
+                        return;
+                    }
+                    List<PlayerModel> players = new ArrayList<>();
+                    for (QueryDocumentSnapshot doc : querySnapshot) {
+                        players.add(doc.toObject(PlayerModel.class));
+                    }
+                    listener.onPlayersUpdated(players);
+                });
     }
 
     /**
@@ -202,7 +234,14 @@ public class SessionRepository {
         playerData.put(KEY_SKILL_MODELS, player.getSkillModels());
         playerData.put(KEY_EXPIRES_AT, expiresAt);
 
-        db.collection(COLLECTION_SESSIONS).document(sessionCode).collection(COLLECTION_PLAYERS).document(playerUid).set(playerData).addOnSuccessListener(unused -> callback.onSuccess()).addOnFailureListener(callback :: onFailure);
+        DocumentReference playerRef = db.collection(COLLECTION_SESSIONS).document(sessionCode)
+                .collection(COLLECTION_PLAYERS).document(playerUid);
+        withTimeout(playerRef.set(playerData), "savePlayer " + sessionCode)
+                .addOnSuccessListener(unused -> callback.onSuccess())
+                .addOnFailureListener(e -> {
+                    Log.w(TAG, "savePlayer: failed for session " + sessionCode, e);
+                    callback.onFailure(e);
+                });
     }
 
     /**
@@ -211,10 +250,13 @@ public class SessionRepository {
      * @param sessionCode The code of the session to look up.
      * @param callback    Reports whether the session exists, or an error if that could not be determined.
      */
-    public void sessionExists(@NonNull String sessionCode, @NonNull SessionExistsCallback callback) {
-        db.collection(COLLECTION_SESSIONS).document(sessionCode).get(Source.SERVER)
+    public void sessionExists (@NonNull String sessionCode, @NonNull SessionExistsCallback callback) {
+        withTimeout(db.collection(COLLECTION_SESSIONS).document(sessionCode).get(Source.SERVER), "sessionExists " + sessionCode)
                 .addOnSuccessListener(doc -> callback.onResult(doc.exists() && !isExpired(doc)))
-                .addOnFailureListener(callback::onFailure);
+                .addOnFailureListener(e -> {
+                    Log.w(TAG, "sessionExists: failed to check " + sessionCode, e);
+                    callback.onFailure(e);
+                });
     }
 
     /**
@@ -223,21 +265,27 @@ public class SessionRepository {
      * @param sessionCode The code of the session to look up.
      * @param callback    Reports the expiry time, or null if the session does not exist or has expired.
      */
-    public void fetchSessionExpiry(@NonNull String sessionCode, @NonNull SessionExpiryCallback callback) {
-        db.collection(COLLECTION_SESSIONS).document(sessionCode).get(Source.SERVER)
+    public void fetchSessionExpiry (@NonNull String sessionCode, @NonNull SessionExpiryCallback callback) {
+        withTimeout(db.collection(COLLECTION_SESSIONS).document(sessionCode).get(Source.SERVER), "fetchSessionExpiry " + sessionCode)
                 .addOnSuccessListener(doc -> callback.onResult(
                         doc.exists() && !isExpired(doc) ? doc.getTimestamp(KEY_EXPIRES_AT) : null))
-                .addOnFailureListener(callback::onFailure);
+                .addOnFailureListener(e -> {
+                    Log.w(TAG, "fetchSessionExpiry: failed for " + sessionCode, e);
+                    callback.onFailure(e);
+                });
     }
 
     /**
-     * Renews the expiry of a session and of all its player profiles, in one batch, if that gains
-     * at least {@link #MIN_EXTENSION_GAIN_DAYS} day. Best effort: failures are logged. Only the GM
-     * who owns the session is allowed to do this, so on any other device it just logs and stops.
+     * Renews the expiry of a session and of all its player profiles, if that gains at least
+     * {@link #MIN_EXTENSION_GAIN_DAYS} day. The session is renewed first; only then are the players
+     * renewed, one by one, so a session with many players cannot hit the batch limit for rule
+     * lookups. Best effort: failures are logged, and a player that fails to renew is retried on the
+     * next renewal. Only the GM who owns the session is allowed to do this, so on any other device
+     * it just logs and stops. No timeout: nobody waits for this.
      *
      * @param sessionCode The code of the session to renew.
      */
-    public void extendSessionIfNeeded(@NonNull String sessionCode) {
+    public void extendSessionIfNeeded (@NonNull String sessionCode) {
         DocumentReference sessionRef = db.collection(COLLECTION_SESSIONS).document(sessionCode);
         sessionRef.get(Source.SERVER).addOnSuccessListener(sessionDoc -> {
             Timestamp current = sessionDoc.getTimestamp(KEY_EXPIRES_AT);
@@ -251,27 +299,12 @@ public class SessionRepository {
             }
             Timestamp newExpiry = new Timestamp(new Date(newExpiryMillis));
 
-            sessionRef.collection(COLLECTION_PLAYERS).get(Source.SERVER).addOnSuccessListener(players -> {
-                WriteBatch batch = db.batch();
-                batch.update(sessionRef, KEY_EXPIRES_AT, newExpiry);
-                for (QueryDocumentSnapshot playerDoc : players) {
-                    batch.update(playerDoc.getReference(), KEY_EXPIRES_AT, newExpiry);
-                }
-                batch.commit().addOnFailureListener(e ->
-                        Log.w("SessionRepository", "extendSessionIfNeeded: failed to renew session " + sessionCode, e));
-            }).addOnFailureListener(e ->
-                    Log.w("SessionRepository", "extendSessionIfNeeded: failed to read players of " + sessionCode, e));
+            sessionRef.update(KEY_EXPIRES_AT, newExpiry)
+                    .addOnSuccessListener(unused -> extendPlayers(sessionRef, newExpiry))
+                    .addOnFailureListener(e ->
+                            Log.w(TAG, "extendSessionIfNeeded: failed to renew session " + sessionCode, e));
         }).addOnFailureListener(e ->
-                Log.w("SessionRepository", "extendSessionIfNeeded: failed to read session " + sessionCode, e));
-    }
-
-    ////////////////////////////////////////////////////////////////////////////////////////////////
-    /// Private helpers
-    ////////////////////////////////////////////////////////////////////////////////////////////////
-    /** A session past its expiry time counts as gone, matching the security rules. */
-    private boolean isExpired(@NonNull DocumentSnapshot doc) {
-        Timestamp expiresAt = doc.getTimestamp(KEY_EXPIRES_AT);
-        return expiresAt != null && expiresAt.toDate().getTime() < System.currentTimeMillis();
+                Log.w(TAG, "extendSessionIfNeeded: failed to read session " + sessionCode, e));
     }
 
     /**
@@ -291,22 +324,38 @@ public class SessionRepository {
                     deleteSessionWithPlayers(sessionDoc.getReference());
                 }
             }
-        }).addOnFailureListener(e -> Log.w("SessionRepository", "cleanupExpiredSessions: failed to query sessions", e));
+        }).addOnFailureListener(e -> Log.w(TAG, "cleanupExpiredSessions: failed to query sessions", e));
+    }
+
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Private helpers
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /** A session past its expiry time counts as gone, matching the security rules. */
+    private boolean isExpired (@NonNull DocumentSnapshot doc) {
+        Timestamp expiresAt = doc.getTimestamp(KEY_EXPIRES_AT);
+        return expiresAt != null && expiresAt.toDate().getTime() < System.currentTimeMillis();
     }
 
     /**
-     * Deletes a session's players subcollection first, then the session document itself.
-     * Failures at any step are logged rather than surfaced, since this runs as background cleanup.
+     * Deletes a session together with its players, as background cleanup. Uses
+     * {@link #deleteSession} so the players are deleted before the session document; the rules
+     * only allow the GM to delete players while the session still exists. Failures are logged
+     * (by deleteSession) rather than surfaced.
      *
      * @param sessionRef Reference to the session document to delete, along with its players.
      */
     private void deleteSessionWithPlayers (@NonNull DocumentReference sessionRef) {
-        sessionRef.collection(COLLECTION_PLAYERS).get().addOnSuccessListener(players -> {
-            for (QueryDocumentSnapshot playerDoc : players) {
-                playerDoc.getReference().delete().addOnFailureListener(e -> Log.w("SessionRepository", "cleanup: failed to delete player " + playerDoc.getId(), e));
+        deleteSession(sessionRef.getId(), new SessionDeleteCallback() {
+            @Override
+            public void onSuccess () {
+                // Nothing to do: this is background cleanup
             }
-            sessionRef.delete().addOnFailureListener(e -> Log.w("SessionRepository", "cleanup: failed to delete session " + sessionRef.getId(), e));
-        }).addOnFailureListener(e -> Log.w("SessionRepository", "cleanup: failed to fetch players for session " + sessionRef.getId(), e));
+
+            @Override
+            public void onFailure (Exception e) {
+                // Already logged by deleteSession; nothing to show, this is background cleanup
+            }
+        });
     }
 
     /**
@@ -324,8 +373,57 @@ public class SessionRepository {
     }
 
     /**
-     * Calculates a future Timestamp: now plus {@link #SESSION_RETENTION_DAYS} days.
-     * Used for Firestore TTL (Time To Live) fields.
+     * Renews the expiry of every player profile in a session, one write per player. Called after
+     * the session itself has been renewed. Failures are logged per player and do not stop the others.
+     *
+     * @param sessionRef Reference to the session whose players should be renewed.
+     * @param newExpiry  The new expiry time, the same as the session's.
+     */
+    private void extendPlayers (@NonNull DocumentReference sessionRef, @NonNull Timestamp newExpiry) {
+        sessionRef.collection(COLLECTION_PLAYERS).get(Source.SERVER).addOnSuccessListener(players -> {
+            for (QueryDocumentSnapshot playerDoc : players) {
+                playerDoc.getReference().update(KEY_EXPIRES_AT, newExpiry).addOnFailureListener(e ->
+                        Log.w(TAG, "extendPlayers: failed to renew player " + playerDoc.getId(), e));
+            }
+        }).addOnFailureListener(e ->
+                Log.w(TAG, "extendPlayers: failed to read players of " + sessionRef.getId(), e));
+    }
+
+    /**
+     * Fails the returned task if the given task has not finished within {@link #TIMEOUT_SECONDS}.
+     * Needed because a Firestore write does not fail when there is no connection; it waits.
+     * Note: the Firestore operation itself keeps running. A write that times out may still reach
+     * the server later; for a session that means an unused session, which expires and is removed
+     * by {@link #cleanupExpiredSessions} like any other.
+     *
+     * @param task The Firestore task to guard.
+     * @param what Short description for the log and the exception message.
+     * @return A task that completes with the original result, or fails with a TimeoutException.
+     */
+    private <T> Task<T> withTimeout (@NonNull Task<T> task, @NonNull String what) {
+        TaskCompletionSource<T> source = new TaskCompletionSource<>();
+        Runnable timeout = () -> source.trySetException(new TimeoutException(what + " timed out"));
+        mMainHandler.postDelayed(timeout, TimeUnit.SECONDS.toMillis(TIMEOUT_SECONDS));
+        task.addOnCompleteListener(t -> {
+            mMainHandler.removeCallbacks(timeout);
+            if (t.isSuccessful()) {
+                source.trySetResult(t.getResult());
+            } else {
+                Exception e = t.getException();
+                source.trySetException(e != null ? e : new Exception(what + " failed"));
+            }
+        });
+        return source.getTask();
+    }
+
+    /**
+     * Calculates the expiry for a session or player document: now plus
+     * {@link #SESSION_RETENTION_DAYS} days. This is not a Firestore TTL field; expired sessions are
+     * removed by {@link #cleanupExpiredSessions}, the security rules refuse new writes after this
+     * moment, and the GM pushes it forward while the session is in use.
+     * <p>
+     * Keep {@link #SESSION_RETENTION_DAYS} within the 33-day cap in the Firestore rules, or creating
+     * and extending sessions will be refused.
      *
      * @return A Timestamp {@link #SESSION_RETENTION_DAYS} days from now.
      */

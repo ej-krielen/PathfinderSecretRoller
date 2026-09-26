@@ -367,7 +367,6 @@ public class AppExtension extends Application {
 
             @Override
             public void onFailure(Exception e) {
-                Log.w("AppExtension", "verifyActiveSession: could not check session " + sessionCode, e);
             }
         });
     }
@@ -494,5 +493,13 @@ public class AppExtension extends Application {
 
     public SessionManager getSessionManager() {
         return mSessionManager;
+    }
+
+    public boolean isAdsRemoved() {
+        return mPreferences.isAdsRemoved();
+    }
+
+    public void setAdsRemoved(boolean adsRemoved) {
+        mPreferences.setAdsRemoved(adsRemoved);
     }
 }
