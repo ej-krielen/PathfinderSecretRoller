@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Result screen: DC row on top, the results list in the middle, and a fixed bar at the bottom
+     with "Reroll all". The bar never covers a result card (unlike a floating button would). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -6,50 +8,74 @@
     android:orientation="vertical"
     app:layout_behavior="@string/appbar_scrolling_view_behavior">
 
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/activity_horizontal_margin"
+        android:layout_marginTop="@dimen/small_padding"
+        android:layout_marginEnd="@dimen/activity_horizontal_margin"
+        android:text="@string/dc_text_label"
+        android:textColor="?attr/colorOnSurfaceVariant" />
+
+    <!-- Button + DC field side by side, same 56dp height, centered horizontally -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/small_padding"
+        android:gravity="bottom|center_horizontal"
         android:orientation="horizontal">
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/activity_horizontal_margin"
-            android:layout_marginEnd="@dimen/activity_horizontal_margin"
-            android:text="@string/dc_text_label" />
-    </LinearLayout>
-
-    <!-- Center button + input horizontally -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/small_padding"
-        android:orientation="horizontal"
-        android:gravity="center_horizontal">
 
         <Button
             android:id="@+id/pick_dc_button"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/activity_horizontal_margin"
-            android:layout_marginEnd="@dimen/activity_horizontal_margin"
+            android:layout_height="56dp"
+            android:layout_marginEnd="12dp"
             android:text="@string/pick_dc_button" />
 
-        <EditText
-            android:id="@+id/dc_editText"
+        <!-- Outlined field with a "DC" label in the border, like the design -->
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.SecretRoller.TextInputLayout.Outlined"
             android:layout_width="100dp"
             android:layout_height="wrap_content"
-            android:imeOptions="actionDone"
-            android:inputType="number"
-            android:selectAllOnFocus="true"
-            android:textAlignment="center" />
+            android:hint="@string/dc_hint">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/dc_editText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fontFeatureSettings="tnum"
+                android:imeOptions="actionDone"
+                android:inputType="number"
+                android:maxLength="3"
+                android:selectAllOnFocus="true"
+                android:textAlignment="center"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+        </com.google.android.material.textfield.TextInputLayout>
     </LinearLayout>
 
+    <!-- Fills the space between the DC row and the bottom bar, and scrolls -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/result_recyclerView"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/small_padding" />
+        android:layout_height="0dp"
+        android:layout_marginTop="@dimen/small_padding"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:paddingBottom="8dp" />
+
+    <Button
+        android:id="@+id/reroll_all_button"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginEnd="16dp"
+        android:layout_marginBottom="16dp"
+        android:text="@string/button_reroll_all"
+        app:icon="@drawable/ic_d20_roll"
+        app:iconGravity="textStart"
+        app:iconPadding="8dp"
+        app:iconSize="20dp" />
 
 </LinearLayout>

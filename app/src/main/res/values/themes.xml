@@ -1,23 +1,46 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Keep for any legacy references -->
+    <!-- ============================================================
+         Contents
+           1. App theme
+           2. Buttons
+           3. Text fields
+           4. Cards
+           5. Toolbar & popup menu
+           6. Drawer
+           7. Dialogs
+           8. Shapes
+         Text appearances live in typography.xml.
+         ============================================================ -->
+
+
+    <!-- ======================= 1. APP THEME ======================= -->
+
+    <!-- Parent of the app theme: only picks the Material 3 base -->
     <style name="Base.Theme.SecretRoller" parent="Theme.Material3.DayNight.NoActionBar" />
 
-    <!-- =================== APP THEME (light/dark via DayNight) =================== -->
+    <!-- Bordeaux (default). Light/dark via values/ and values-night/colors.xml.
+         Future skins = a ThemeOverlay that only overrides these color attributes. -->
     <style name="Theme.SecretRoller" parent="Base.Theme.SecretRoller">
-        <!-- Brand -->
+
+        <!-- Brand: bordeaux (filled actions) -->
         <item name="colorPrimary">@color/md_primary</item>
         <item name="colorOnPrimary">@color/md_on_primary</item>
         <item name="colorPrimaryContainer">@color/md_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/md_on_primary_container</item>
 
-        <!-- Actions (orange) -->
+        <!-- Accent: gold (text buttons, controls, highlights) -->
         <item name="colorSecondary">@color/md_secondary</item>
         <item name="colorOnSecondary">@color/md_on_secondary</item>
         <item name="colorSecondaryContainer">@color/md_secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/md_on_secondary_container</item>
 
-        <item name="android:statusBarColor">@color/md_primary</item>
-        <item name="android:windowLightStatusBar">false</item>
+        <!-- Tertiary is unused: mapped to gold so M3 never falls back to its default purple -->
+        <item name="colorTertiary">@color/md_secondary</item>
+        <item name="colorOnTertiary">@color/md_on_secondary</item>
+        <item name="colorTertiaryContainer">@color/md_secondary_container</item>
+        <item name="colorOnTertiaryContainer">@color/md_on_secondary_container</item>
 
         <!-- Surfaces -->
         <item name="colorSurface">@color/md_surface</item>
@@ -25,80 +48,237 @@
         <item name="colorSurfaceVariant">@color/md_surface_variant</item>
         <item name="colorOnSurfaceVariant">@color/md_on_surface_variant</item>
 
-        <!-- Borders -->
-        <item name="colorOutline">@color/md_outline</item>
-        <item name="colorOutlineVariant">@color/md_outline_variant</item>
+        <!-- M3 surface containers: without these, the drawer, dialogs,
+             menus and bottom sheets fall back to the default M3 purple tints -->
+        <item name="colorSurfaceContainerLowest">@color/md_surface_container_lowest</item>
+        <item name="colorSurfaceContainerLow">@color/md_surface_container_low</item>
+        <item name="colorSurfaceContainer">@color/md_surface_container</item>
+        <item name="colorSurfaceContainerHigh">@color/md_surface_container_high</item>
+        <item name="colorSurfaceContainerHighest">@color/md_surface_container_highest</item>
+        <item name="colorSurfaceDim">@color/md_background</item>
+        <item name="colorSurfaceBright">@color/md_surface_container_high</item>
 
         <!-- Background (use ?android:attr/colorBackground in layouts) -->
         <item name="android:colorBackground">@color/md_background</item>
         <item name="colorOnBackground">@color/md_on_background</item>
 
+        <!-- Borders -->
+        <item name="colorOutline">@color/md_outline</item>
+        <item name="colorOutlineVariant">@color/md_outline_variant</item>
+
         <!-- Errors -->
         <item name="colorError">@color/md_error</item>
         <item name="colorOnError">@color/md_on_error</item>
 
-        <!-- Buttons, cards & shapes -->
+        <!-- Controls (checkboxes, cursors, focused fields) use gold -->
+        <item name="colorControlActivated">?attr/colorSecondary</item>
+
+        <!-- System bars: no colors here on purpose. MainActivity calls EdgeToEdge.enable(),
+             which makes the bars transparent and picks light/dark icons from the night mode. -->
+        <!-- Splash screen (Android 12+): icon comes from the launcher icon automatically;
+             this adds the "by Rekijan Apps" line at the bottom. Ignored below API 31. -->
+        <item name="android:windowSplashScreenBrandingImage" tools:targetApi="31">@drawable/splash_branding</item>
+
+        <!-- App-specific color roles (see attrs_theme_colors.xml). The @color values switch
+             between light and dark through values/ and values-night/colors.xml. -->
+        <item name="srColorWordmark">@color/sr_wordmark</item>
+        <item name="srColorDieDefault">@color/die_default</item>
+        <item name="srColorDegreeCritSuccess">@color/degree_crit_success</item>
+        <item name="srColorOnDegreeCritSuccess">@color/outcome_crit_success_text</item>
+        <item name="srColorDegreeSuccess">@color/degree_success</item>
+        <item name="srColorDegreeSuccessContainer">@color/degree_success_bg</item>
+        <item name="srColorDegreeFail">@color/degree_fail</item>
+        <item name="srColorDegreeFailContainer">@color/degree_fail_bg</item>
+        <item name="srColorDegreeCritFail">@color/degree_crit_fail</item>
+        <item name="srColorOnDegreeCritFail">@color/outcome_crit_fail_text</item>
+        <item name="srColorSessionOnline">@color/session_lamp_on</item>
+        <item name="srColorSessionOffline">@color/session_lamp_off</item>
+
+        <!-- Default widget styles -->
         <item name="materialButtonStyle">@style/Widget.SecretRoller.Button</item>
         <item name="materialCardViewStyle">@style/Widget.SecretRoller.Card</item>
-        <item name="shapeAppearanceSmallComponent">@style/ShapeAppearance.SecretRoller.Medium</item>
-        <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.SecretRoller.Medium</item>
-        <item name="shapeAppearanceLargeComponent">@style/ShapeAppearance.SecretRoller.Medium</item>
-
-        <!-- Toolbar default popup overlay -->
+        <item name="editTextStyle">@style/Widget.SecretRoller.EditText</item>
         <item name="toolbarStyle">@style/Widget.SecretRoller.Toolbar</item>
-
-        <!-- Make MaterialAlertDialogs use our overlay so buttons are secondary colored -->
         <item name="materialAlertDialogTheme">@style/ThemeOverlay.SecretRoller.Dialog</item>
 
-        <item name="colorControlActivated">?attr/colorSecondary</item>
-        <item name="editTextStyle">@style/Widget.SecretRoller.EditText</item>
+        <!-- Shapes -->
+        <item name="shapeAppearanceSmallComponent">@style/ShapeAppearance.SecretRoller.Small</item>
+        <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.SecretRoller.Medium</item>
+        <item name="shapeAppearanceLargeComponent">@style/ShapeAppearance.SecretRoller.Large</item>
 
+        <!-- Typography: Manrope everywhere (see typography.xml) -->
+        <item name="android:fontFamily">@font/manrope</item>
+        <item name="fontFamily">@font/manrope</item>
+        <item name="textAppearanceDisplayLarge">@style/TextAppearance.SecretRoller.DisplayLarge</item>
+        <item name="textAppearanceDisplayMedium">@style/TextAppearance.SecretRoller.DisplayMedium</item>
+        <item name="textAppearanceDisplaySmall">@style/TextAppearance.SecretRoller.DisplaySmall</item>
+        <item name="textAppearanceHeadlineLarge">@style/TextAppearance.SecretRoller.HeadlineLarge</item>
+        <item name="textAppearanceHeadlineMedium">@style/TextAppearance.SecretRoller.HeadlineMedium</item>
+        <item name="textAppearanceHeadlineSmall">@style/TextAppearance.SecretRoller.HeadlineSmall</item>
+        <item name="textAppearanceTitleLarge">@style/TextAppearance.SecretRoller.TitleLarge</item>
+        <item name="textAppearanceTitleMedium">@style/TextAppearance.SecretRoller.TitleMedium</item>
+        <item name="textAppearanceTitleSmall">@style/TextAppearance.SecretRoller.TitleSmall</item>
+        <item name="textAppearanceBodyLarge">@style/TextAppearance.SecretRoller.BodyLarge</item>
+        <item name="textAppearanceBodyMedium">@style/TextAppearance.SecretRoller.BodyMedium</item>
+        <item name="textAppearanceBodySmall">@style/TextAppearance.SecretRoller.BodySmall</item>
+        <item name="textAppearanceLabelLarge">@style/TextAppearance.SecretRoller.LabelLarge</item>
+        <item name="textAppearanceLabelMedium">@style/TextAppearance.SecretRoller.LabelMedium</item>
+        <item name="textAppearanceLabelSmall">@style/TextAppearance.SecretRoller.LabelSmall</item>
     </style>
 
-    <!-- =================== WIDGETS =================== -->
 
-    <style name="Widget.SecretRoller" parent="" />
+    <!-- ======================= 2. BUTTONS =======================
+         Hierarchy: one filled primary action per screen, secondary actions tonal or
+         outlined, destructive actions as quiet text in the error color. -->
 
-    <style name="Widget.SecretRoller.EditText" parent="Widget.AppCompat.EditText">
-        <!-- Selection highlight background color -->
-        <item name="android:textColorHighlight">@color/selection_highlight</item>
-        <!-- Cursor color -->
-        <item name="android:textCursorDrawable">@drawable/cursor_secondary</item>
-    </style>
-
-    <!-- Default orange filled pill button, with a subtle gradient sheen -->
+    <!-- Primary: filled bordeaux, flat (no gradient), 12dp corners.
+         M3 handles ripple, disabled and pressed states itself via backgroundTint.
+         Default for every MaterialButton (materialButtonStyle). -->
     <style name="Widget.SecretRoller.Button" parent="Widget.Material3.Button">
-        <item name="android:background">@drawable/bg_button_primary</item>
-        <item name="backgroundTint">@null</item>
-        <item name="android:textColor">?attr/colorOnSecondary</item>
+        <item name="backgroundTint">?attr/colorPrimary</item>
+        <item name="android:textColor">?attr/colorOnPrimary</item>
+        <item name="iconTint">?attr/colorOnPrimary</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.SecretRoller.Small</item>
+        <item name="android:minHeight">48dp</item>
         <item name="android:insetLeft">0dp</item>
         <item name="android:insetRight">0dp</item>
         <item name="android:insetTop">0dp</item>
         <item name="android:insetBottom">0dp</item>
     </style>
 
-    <!-- Default card: pure surface + thin outline, no elevation tint -->
-    <style name="Widget.SecretRoller.Card" parent="Widget.Material3.CardView.Outlined">
+    <!-- Secondary, inside cards ("Reroll", "Share"): neutral tonal fill -->
+    <style name="Widget.SecretRoller.Button.Tonal" parent="Widget.Material3.Button.TonalButton">
+        <item name="backgroundTint">?attr/colorSurfaceContainerHigh</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+        <item name="iconTint">?attr/colorOnSurface</item>
+        <item name="iconSize">18dp</item>
+        <item name="iconPadding">8dp</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.SecretRoller.Small</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+    </style>
+
+    <!-- Secondary, on the background ("+ Add skill"): outlined -->
+    <style name="Widget.SecretRoller.Button.Outlined" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:textColor">?attr/colorOnSurface</item>
+        <item name="strokeColor">?attr/colorOutlineVariant</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.SecretRoller.Small</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+    </style>
+
+    <!-- Quiet destructive action ("Delete"): text only, in the error color -->
+    <style name="Widget.SecretRoller.Button.Destructive" parent="Widget.Material3.Button.TextButton">
+        <item name="android:textColor">?attr/colorError</item>
+        <item name="rippleColor">?attr/colorErrorContainer</item>
+        <item name="android:minHeight">48dp</item>
+    </style>
+
+    <!-- One segment of a MaterialButtonToggleGroup (e.g. By Level / Simple DC / Spell Rank) -->
+    <style name="Widget.SecretRoller.Button.Segment" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="strokeColor">?attr/colorOutline</item>
+        <item name="android:textColor">@color/segment_text</item>
+        <item name="backgroundTint">@color/segment_background</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:minHeight">0dp</item>
+        <item name="android:paddingStart">8dp</item>
+        <item name="android:paddingEnd">8dp</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="autoSizeTextType">uniform</item>
+        <item name="autoSizeMinTextSize">10sp</item>
+        <item name="autoSizeMaxTextSize">14sp</item>
+        <item name="autoSizeStepGranularity">1sp</item>
+    </style>
+
+    <!-- Floating action on list screens ("Add player", "Add skill"): filled bordeaux -->
+    <style name="Widget.SecretRoller.ExtendedFab" parent="Widget.Material3.ExtendedFloatingActionButton.Icon.Primary">
+        <item name="backgroundTint">?attr/colorPrimary</item>
+        <item name="android:textColor">?attr/colorOnPrimary</item>
+        <item name="iconTint">?attr/colorOnPrimary</item>
+        <item name="iconSize">20dp</item>
+    </style>
+
+
+    <!-- ======================= 3. TEXT FIELDS ======================= -->
+
+    <!-- Plain EditText (default via editTextStyle): gold cursor and selection -->
+    <style name="Widget.SecretRoller.EditText" parent="Widget.AppCompat.EditText">
+        <item name="android:textColorHighlight">@color/selection_highlight</item>
+        <item name="android:textCursorDrawable">@drawable/cursor_secondary</item>
+    </style>
+
+    <!-- Outlined text field: 12dp corners like the buttons, gold border and label when focused -->
+    <style name="Widget.SecretRoller.TextInputLayout.Outlined" parent="Widget.Material3.TextInputLayout.OutlinedBox">
+        <item name="shapeAppearance">@style/ShapeAppearance.SecretRoller.Small</item>
+        <item name="boxStrokeColor">@color/text_input_stroke</item>
+        <item name="hintTextColor">?attr/colorSecondary</item>
+    </style>
+
+    <!-- Dropdown field (exposed dropdown menu): same look as the outlined text fields -->
+    <style name="Widget.SecretRoller.TextInputLayout.Dropdown" parent="Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu">
+        <item name="shapeAppearance">@style/ShapeAppearance.SecretRoller.Small</item>
+        <item name="boxStrokeColor">@color/text_input_stroke</item>
+        <item name="hintTextColor">?attr/colorSecondary</item>
+        <item name="endIconTint">?attr/colorOnSurfaceVariant</item>
+    </style>
+
+
+    <!-- ======================= 4. CARDS ======================= -->
+
+    <!-- Card (default via materialCardViewStyle): container color on the background,
+         no stroke, no elevation -->
+    <style name="Widget.SecretRoller.Card" parent="Widget.Material3.CardView.Filled">
         <item name="shapeAppearance">@style/ShapeAppearance.SecretRoller.Medium</item>
         <item name="cardElevation">0dp</item>
-        <item name="cardBackgroundColor">?attr/colorSurface</item>
-        <item name="strokeColor">?attr/colorOutlineVariant</item>
-        <item name="strokeWidth">1dp</item>
+        <item name="cardBackgroundColor">?attr/colorSurfaceContainer</item>
+        <item name="strokeWidth">0dp</item>
     </style>
 
-    <!-- Toolbar defaults -->
+    <!-- Tip dialog row: filled bordeaux like every other action in the app, fully tappable -->
+    <style name="Widget.SecretRoller.TipRow" parent="Widget.Material3.CardView.Filled">
+        <item name="shapeAppearance">@style/ShapeAppearance.SecretRoller.Small</item>
+        <item name="cardBackgroundColor">?attr/colorPrimary</item>
+        <item name="cardElevation">0dp</item>
+        <item name="strokeWidth">0dp</item>
+        <item name="rippleColor">@color/ripple_on_primary</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+    </style>
+
+    <style name="Widget.SecretRoller.TipRow.Content" parent="">
+        <item name="android:orientation">horizontal</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:minHeight">56dp</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
+    </style>
+
+    <style name="Widget.SecretRoller.TipRow.Label" parent="">
+        <item name="android:textAppearance">?attr/textAppearanceBodyLarge</item>
+        <item name="android:textColor">?attr/colorOnPrimary</item>
+    </style>
+
+    <style name="Widget.SecretRoller.TipRow.Price" parent="">
+        <item name="android:textAppearance">?attr/textAppearanceTitleMedium</item>
+        <item name="android:textColor">?attr/colorOnPrimary</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+    </style>
+
+
+    <!-- ======================= 5. TOOLBAR & POPUP MENU ======================= -->
+
+    <!-- Toolbar (default via toolbarStyle): Cinzel wordmark title, themed popup menu -->
     <style name="Widget.SecretRoller.Toolbar" parent="Widget.Material3.Toolbar">
         <item name="popupTheme">@style/ThemeOverlay.SecretRoller.Menu</item>
+        <item name="titleTextAppearance">@style/TextAppearance.SecretRoller.Wordmark</item>
     </style>
 
-    <!-- =================== SHAPES =================== -->
-
-    <style name="ShapeAppearance.SecretRoller.Medium" parent="ShapeAppearance.Material3.Corner.None">
-        <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">16dp</item>
-    </style>
-
-    <!-- =================== POPUP MENU OVERLAY =================== -->
     <style name="ThemeOverlay.SecretRoller.Menu" parent="ThemeOverlay.Material3">
         <item name="popupMenuStyle">@style/Widget.SecretRoller.PopupMenu</item>
         <item name="android:popupMenuStyle">@style/Widget.SecretRoller.PopupMenu</item>
@@ -116,13 +296,60 @@
         <item name="android:textColor">?attr/colorOnSurface</item>
     </style>
 
-    <!-- =================== DIALOG OVERLAY (shared by light & dark) =================== -->
-    <!-- This overlay is applied by materialAlertDialogTheme above.
-         Mapping colorPrimary -> colorSecondary makes all dialog text buttons secondary colored. -->
+
+    <!-- ======================= 6. DRAWER ======================= -->
+
+    <!-- Drawer category label ("SESSION", "CHARACTERS", ...).
+         Divider line on top, then small caps in muted text, like the design. -->
+    <style name="Widget.SecretRoller.NavCategory" parent="">
+        <item name="android:background">@drawable/bg_nav_category</item>
+        <item name="android:layout_marginTop">8dp</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="android:paddingTop">20dp</item>
+        <item name="android:paddingBottom">6dp</item>
+        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="android:letterSpacing">0.08</item>
+    </style>
+
+    <!-- Drawer row ("Start session", "Players", ...).
+         Pill inset 12dp from the drawer edges; 12dp inner padding keeps the text where it was.
+         Selected state (set in MainActivity.markActiveDrawerItem) shows the pill. -->
+    <style name="Widget.SecretRoller.NavItem" parent="">
+        <item name="android:layout_marginStart">12dp</item>
+        <item name="android:layout_marginEnd">12dp</item>
+        <item name="android:background">@drawable/bg_nav_item</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">12dp</item>
+        <item name="android:textColor">@color/nav_item_text</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+    </style>
+
+    <!-- The main drawer destination ("Roll skills"): bigger, bold, with the gold d20 -->
+    <style name="Widget.SecretRoller.NavItem.Primary">
+        <item name="android:minHeight">56dp</item>
+        <item name="android:textSize">17sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:drawableStart">@drawable/ic_d20_roll</item>
+        <item name="android:drawablePadding">12dp</item>
+        <item name="android:drawableTint">?attr/colorSecondary</item>
+    </style>
+
+
+    <!-- ======================= 7. DIALOGS ======================= -->
+
+    <!-- Overlay for every MaterialAlertDialogBuilder (via materialAlertDialogTheme):
+         gold text buttons and a Cinzel title -->
     <style name="ThemeOverlay.SecretRoller.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
         <item name="colorPrimary">?attr/colorSecondary</item>
-
-        <!-- Explicitly style all three dialog text buttons -->
+        <item name="materialAlertDialogTitleTextStyle">@style/TextAppearance.SecretRoller.DialogTitle</item>
         <item name="buttonBarPositiveButtonStyle">@style/Widget.SecretRoller.TextButton.Dialog</item>
         <item name="buttonBarNegativeButtonStyle">@style/Widget.SecretRoller.TextButton.Dialog</item>
         <item name="buttonBarNeutralButtonStyle">@style/Widget.SecretRoller.TextButton.Dialog</item>
@@ -133,13 +360,36 @@
         <item name="rippleColor">?attr/colorSecondaryContainer</item>
     </style>
 
-    <!-- =================== OPTIONAL: if you still pass AlertDialogStyle in code =================== -->
-    <!-- Redefine it as a Material overlay so it behaves the same as ThemeOverlay.SecretRoller.Dialog -->
-    <style name="AlertDialogStyle" parent="ThemeOverlay.Material3.MaterialAlertDialog">
-        <item name="colorPrimary">?attr/colorSecondary</item>
-        <item name="buttonBarPositiveButtonStyle">@style/Widget.SecretRoller.TextButton.Dialog</item>
-        <item name="buttonBarNegativeButtonStyle">@style/Widget.SecretRoller.TextButton.Dialog</item>
-        <item name="buttonBarNeutralButtonStyle">@style/Widget.SecretRoller.TextButton.Dialog</item>
+    <!-- Dialog titles: Cinzel in the wordmark color, like the toolbar and drawer titles.
+         fontFamily is set directly (not only via textAppearance), otherwise the theme's
+         Manrope wins, same as in nav_header. -->
+    <style name="TextAppearance.SecretRoller.DialogTitle" parent="MaterialAlertDialog.Material3.Title.Text">
+        <item name="android:textAppearance">@style/TextAppearance.SecretRoller.Wordmark</item>
+        <item name="android:fontFamily">@font/cinzel</item>
+        <item name="fontFamily">@font/cinzel</item>
+        <item name="android:textSize">20sp</item>
+        <item name="android:textColor">?attr/srColorWordmark</item>
+    </style>
+
+
+    <!-- ======================= 8. SHAPES ======================= -->
+
+    <!-- Buttons, input fields -->
+    <style name="ShapeAppearance.SecretRoller.Small" parent="ShapeAppearance.Material3.Corner.None">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">12dp</item>
+    </style>
+
+    <!-- Cards, skill rows -->
+    <style name="ShapeAppearance.SecretRoller.Medium" parent="ShapeAppearance.Material3.Corner.None">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">16dp</item>
+    </style>
+
+    <!-- Drawer, sheets, dialogs -->
+    <style name="ShapeAppearance.SecretRoller.Large" parent="ShapeAppearance.Material3.Corner.None">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">24dp</item>
     </style>
 
 </resources>

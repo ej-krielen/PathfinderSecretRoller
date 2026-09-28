@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Drawer row text: onPrimaryContainer on the selected pill, regular text otherwise -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="?attr/colorOnSurface" android:state_selected="true" />
+    <item android:color="?attr/colorOnSurface" />
+</selector>

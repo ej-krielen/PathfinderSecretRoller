@@ -9,33 +9,31 @@
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="?attr/colorPrimary"
         android:paddingStart="16dp"
-        android:paddingTop="16dp"
+        android:paddingTop="20dp"
         android:paddingEnd="16dp"
-        android:paddingBottom="8dp"
+        android:paddingBottom="4dp"
         android:text="@string/app_name"
-        android:textColor="?attr/colorOnPrimary"
-        android:textSize="18sp"
-        android:textStyle="bold" />
+        android:fontFamily="@font/cinzel"
+        app:fontFamily="@font/cinzel"
+        android:textColor="?attr/srColorWordmark"
+        android:textSize="19sp" />
 
-    <!-- Role row -->
+    <!-- Role, compact under the app name: always visible, but quieter than "Roll skills".
+         The text ("Role: GM") is set by MainActivity.refreshDrawer(). -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/nav_category_background"
         android:gravity="center_vertical"
-        android:minHeight="40dp"
         android:orientation="horizontal"
         android:paddingStart="16dp"
         android:paddingEnd="8dp">
 
         <TextView
             android:id="@+id/nav_role_textView"
-            android:layout_width="0dp"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:textColor="?attr/colorOnPrimary"
+            android:textColor="?attr/colorOnSurfaceVariant"
             android:textSize="14sp" />
 
         <com.google.android.material.button.MaterialButton
@@ -43,22 +41,28 @@
             style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
             android:insetTop="0dp"
             android:insetBottom="0dp"
             android:minWidth="0dp"
-            android:minHeight="36dp"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp"
+            android:minHeight="48dp"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
             android:text="@string/menu_action_switch_role"
-            android:textColor="?attr/colorOnPrimary"
-            android:textSize="13sp" />
+            android:textColor="?attr/colorSecondary"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            app:rippleColor="?attr/colorSecondaryContainer" />
     </LinearLayout>
 
+
+    <!-- The GM's main destination: first item, bigger, with the d20 -->
     <TextView
         android:id="@+id/nav_home"
-        style="@style/Widget.SecretRoller.NavItem"
+        style="@style/Widget.SecretRoller.NavItem.Primary"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
         android:text="@string/nav_home_gm" />
 
     <!-- Category: Session (GM only) -->
@@ -82,7 +86,7 @@
             android:layout_marginTop="8dp"
             android:layout_marginEnd="12dp"
             android:layout_marginBottom="4dp"
-            app:cardBackgroundColor="?attr/colorSurface">
+            app:cardBackgroundColor="?attr/colorSurfaceContainerHigh">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -116,7 +120,7 @@
                     android:layout_width="40dp"
                     android:layout_height="40dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="@string/button_share_code"
+                    android:contentDescription="@string/button_share"
                     android:src="@android:drawable/ic_menu_share"
                     app:tint="?attr/colorOnSurface" />
             </LinearLayout>
@@ -171,7 +175,9 @@
     </LinearLayout>
 
     <!-- Category: Support (always) -->
+    <!-- Its divider line is removed in code when it is the first group (Player role) -->
     <TextView
+        android:id="@+id/nav_category_support"
         style="@style/Widget.SecretRoller.NavCategory"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -225,5 +231,4 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="@string/menu_title_about" />
-
 </LinearLayout>

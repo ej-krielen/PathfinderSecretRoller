@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- d20 outline for the "Roll for party" buttons (same shape as in the design).
+     Tinted by the button's iconTint, so it follows the theme. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- outer hexagon -->
+    <path
+        android:pathData="M12,2L20.7,7V17L12,22L3.3,17V7Z"
+        android:strokeWidth="1.8"
+        android:strokeColor="#FF000000"
+        android:strokeLineJoin="round" />
+    <!-- top triangle -->
+    <path
+        android:pathData="M12,2L7,11H17Z"
+        android:strokeWidth="1.8"
+        android:strokeColor="#FF000000"
+        android:strokeLineJoin="round" />
+    <!-- lower facets -->
+    <path
+        android:pathData="M7,11L12,22L17,11"
+        android:strokeWidth="1.8"
+        android:strokeColor="#FF000000"
+        android:strokeLineJoin="round" />
+</vector>

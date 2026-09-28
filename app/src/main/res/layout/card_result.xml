@@ -35,7 +35,7 @@
         <!-- REROLL (right, vertically centered with the name) -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/reroll_player_button"
-            style="@style/Widget.SecretRoller.Button"
+            style="@style/Widget.SecretRoller.Button.Tonal"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:paddingHorizontal="12dp"
@@ -69,7 +69,7 @@
             android:layout_marginStart="12dp"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="@+id/reroll_player_button"
-            app:layout_constraintTop_toBottomOf="@id/reroll_player_button">
+            app:layout_constraintTop_toBottomOf="@id/result_player_outcome_textView">
 
             <ImageView
                 android:id="@+id/d20_icon"
@@ -77,7 +77,7 @@
                 android:layout_height="match_parent"
                 android:importantForAccessibility="no"
                 app:srcCompat="@drawable/ic_d20_body"
-                app:tint="@color/die_default"
+                app:tint="?attr/srColorDieDefault"
                 app:tintMode="src_in" />
 
             <ImageView
@@ -90,12 +90,13 @@
                 android:id="@+id/d20_value"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
+                android:fontFeatureSettings="tnum"
                 android:gravity="center"
                 android:shadowColor="#66000000"
                 android:shadowDx="0"
                 android:shadowDy="1"
                 android:shadowRadius="2"
-                android:textColor="@color/white"
+                android:textColor="?attr/colorOnSurface"
                 android:textSize="16sp"
                 android:textStyle="bold" />
         </FrameLayout>
@@ -138,6 +139,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="6dp"
+            android:fontFeatureSettings="tnum"
             android:includeFontPadding="false"
             android:textSize="14sp"
             app:layout_constraintBaseline_toBaselineOf="@id/proficiency_label_textView"
@@ -160,6 +162,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="6dp"
+            android:fontFeatureSettings="tnum"
             android:includeFontPadding="false"
             android:textSize="18sp"
             android:textStyle="bold"

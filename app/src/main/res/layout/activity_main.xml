@@ -1,9 +1,14 @@
+<!--
+    Edge-to-edge layout: the window draws behind the status and navigation bar.
+    No fitsSystemWindows on DrawerLayout/CoordinatorLayout, because those paint their own
+    status bar color (colorPrimaryDark = bordeaux). MainActivity.applySystemBarInsets()
+    pads the app bar (top) and the ad bar (bottom) instead.
+-->
 <androidx.drawerlayout.widget.DrawerLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/drawer_layout"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:fitsSystemWindows="true">
+    android:layout_height="match_parent">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -13,24 +18,26 @@
         <androidx.coordinatorlayout.widget.CoordinatorLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_weight="1"
-            android:fitsSystemWindows="true">
+            android:layout_weight="1">
 
+            <!-- Background colored bar; its top padding (status bar height) is set in code,
+                 so the background also fills the area behind the status bar. -->
             <com.google.android.material.appbar.AppBarLayout
+                android:id="@+id/app_bar"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:fitsSystemWindows="true">
+                android:background="?android:attr/colorBackground"
+                app:liftOnScroll="false">
 
                 <com.google.android.material.appbar.MaterialToolbar
                     android:id="@+id/toolbar"
                     android:layout_width="match_parent"
                     android:layout_height="48dp"
-                    android:background="?attr/colorPrimary"
                     android:minHeight="48dp"
-                    android:theme="@style/ThemeOverlay.Material3.Dark.ActionBar"
+                    app:navigationIconTint="?attr/colorOnSurface"
                     app:popupTheme="@style/ThemeOverlay.SecretRoller.Menu"
                     app:title="@string/title_activity_main"
-                    app:titleTextColor="?attr/colorOnPrimary" />
+                    app:titleTextColor="?attr/srColorWordmark" />
 
             </com.google.android.material.appbar.AppBarLayout>
 
@@ -40,6 +47,7 @@
 
         </androidx.coordinatorlayout.widget.CoordinatorLayout>
 
+        <!-- Bottom padding (navigation bar height) is set in code -->
         <nl.rekijan.ads.RekijanBannerAdView
             android:id="@+id/bottomAdBar"
             android:layout_width="match_parent"
@@ -48,12 +56,16 @@
 
     </LinearLayout>
 
+    <!-- NavigationView handles its own insets; scrims off so no dark band is drawn
+         behind the status bar on top of the drawer. -->
     <com.google.android.material.navigation.NavigationView
         android:id="@+id/nav_view"
         android:layout_width="wrap_content"
         android:layout_height="match_parent"
         android:layout_gravity="start"
         android:fitsSystemWindows="true"
-        app:headerLayout="@layout/nav_header"/>
+        app:bottomInsetScrimEnabled="false"
+        app:headerLayout="@layout/nav_header"
+        app:topInsetScrimEnabled="false" />
 
 </androidx.drawerlayout.widget.DrawerLayout>

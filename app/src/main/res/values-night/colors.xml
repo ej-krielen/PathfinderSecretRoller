@@ -1,58 +1,74 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+    Secret Roller - default theme "Bordeaux" (DARK, the primary variant)
+    Same names as values/colors.xml.
+-->
 <resources>
-    <!-- Brand blues adjusted for dark -->
-    <color name="md_primary">#3949AB</color>
+
+    <!-- ============ Palette ============ -->
+    <color name="sr_background">#17141A</color>
+    <color name="sr_surface">#221E25</color>
+    <color name="sr_surface_high">#2D2830</color>
+    <color name="sr_surface_highest">#37313A</color>
+    <color name="sr_outline">#3E3842</color>
+    <color name="sr_bordeaux">#9E3845</color>
+    <color name="sr_gold">#DDBB74</color>
+    <color name="sr_text">#EFE8E1</color>
+    <color name="sr_text_muted">#B7ADA7</color>
+    <color name="sr_online">#5FBF7A</color>
+    <color name="sr_wordmark">@color/sr_gold</color>
+
+    <!-- ============ Material 3 roles ============ -->
+    <color name="md_primary">@color/sr_bordeaux</color>
     <color name="md_on_primary">#FFFFFF</color>
-    <color name="md_primary_container">#283593</color>
-    <color name="primary_gradient_light">#5C6BC0</color>
+    <color name="md_primary_container">#3A2A30</color>
+    <color name="md_on_primary_container">#F2C9CE</color>
 
-    <!-- Actions (orange) -->
-    <color name="md_secondary">#FFB590</color>
-    <color name="md_on_secondary">#2A0F00</color>
-    <color name="md_secondary_container">#7C3C1D</color>
-    <color name="secondary_gradient_light">#FFC29E</color>
+    <color name="md_secondary">@color/sr_gold</color>
+    <color name="md_on_secondary">@color/sr_background</color>
+    <color name="md_secondary_container">#3F372E</color>
+    <color name="md_on_secondary_container">#F3CE63</color>
 
-    <!-- Surfaces / text -->
-    <color name="md_surface">#141218</color>
-    <color name="md_on_surface">#E6E1E5</color>
-    <color name="md_surface_variant">#49454F</color>
-    <color name="md_on_surface_variant">#CAC4D0</color>
+    <color name="md_background">@color/sr_background</color>
+    <color name="md_on_background">@color/sr_text</color>
+    <color name="md_surface">@color/sr_background</color>
+    <color name="md_on_surface">@color/sr_text</color>
+    <color name="md_surface_variant">@color/sr_surface_high</color>
+    <color name="md_on_surface_variant">@color/sr_text_muted</color>
 
-    <!-- Borders / dividers -->
-    <color name="md_outline">#938F99</color>
-    <color name="md_outline_variant">#49454F</color>
+    <color name="md_surface_container_lowest">#0B0A0C</color>
+    <color name="md_surface_container_low">@color/sr_surface</color>
+    <color name="md_surface_container">@color/sr_surface</color>
+    <color name="md_surface_container_high">@color/sr_surface_high</color>
+    <color name="md_surface_container_highest">@color/sr_surface_highest</color>
 
-    <!-- Backgrounds -->
-    <color name="md_background">#141218</color>
-    <color name="md_on_background">#E6E1E5</color>
+    <color name="md_outline">#7A7079</color>
+    <color name="md_outline_variant">@color/sr_outline</color>
 
-    <!-- Errors -->
-    <color name="md_error">#CF6679</color>
-    <color name="md_on_error">#381E1E</color>
+    <color name="md_error">#EE7C89</color>
+    <color name="md_on_error">@color/sr_background</color>
 
-    <!-- Legacy -->
-    <color name="white">#FFFFFF</color>
+    <!-- ============ Degrees of success ============ -->
+    <!-- *_bg = 14% of the text color over surface #221E25, flattened to an opaque hex -->
+    <color name="degree_crit_success">#F3CE63</color>
+    <color name="degree_success">#6CC3D6</color>
+    <color name="degree_success_bg">#2C353E</color>
+    <color name="degree_fail">#EE9A5A</color>
+    <color name="degree_fail_bg">#3F2F2C</color>
+    <!-- slightly lighter than the mockup (#E86A78), which only reached 4.2:1 on its own background -->
+    <color name="degree_crit_fail">#EE7C89</color>
 
-    <color name="die_default">#FF8800</color>        <!-- your orange -->
-    <color name="die_crit_success">#22C55E</color>   <!-- green -->
-    <color name="die_crit_fail">#EF4444</color>      <!-- red -->
-    <color name="outcome_crit_success_bg">#15803D</color>
-    <color name="outcome_crit_fail_bg">#B91C1C</color>
+    <!-- ============ Legacy names ============ -->
+    <color name="primary_gradient_light">#B04452</color>
 
-    <!-- Session status bar -->
-    <color name="session_active_background">#1F3A24</color>
-    <color name="session_inactive_background">#2B2930</color>
+    <!-- Regular rolls get a neutral die, so gold (nat 20) and red (nat 1) stand out -->
+    <color name="die_default">@color/sr_text_muted</color>
 
-    <!-- Roll outcomes -->
-    <color name="outcome_success_bg">#12301F</color>
-    <color name="outcome_success_stroke">#4D22C55E</color>
-    <color name="outcome_success_text">#4ADE80</color>
-    <color name="outcome_fail_bg">#3A1618</color>
-    <color name="outcome_fail_stroke">#4DEF4444</color>
-    <color name="outcome_fail_text">#F87171</color>
+    <!-- Critical outcomes are SOLID pills (success/failure stay tinted), so they stand out -->
+    <color name="outcome_crit_success_text">@color/sr_background</color>
+    <color name="outcome_crit_fail_text">@color/sr_background</color>
 
-    <!-- Navigation drawer -->
-    <color name="session_lamp_on">#4CAF50</color>
-    <color name="session_lamp_off">#F44336</color>
-    <color name="nav_category_background">#5C6BC0</color>
+    <color name="session_lamp_on">@color/sr_online</color>
+    <color name="session_lamp_off">#E86A78</color>
+
 </resources>

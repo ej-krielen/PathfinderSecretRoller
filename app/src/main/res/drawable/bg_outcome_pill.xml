@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Placeholder pill shown before the first bind; ResultAdapter replaces it per outcome -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="@color/md_secondary"/>
+    <solid android:color="?attr/colorSecondary"/>
     <corners android:radius="16dp"/>
 </shape>

@@ -1,73 +1,90 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical">
+    android:orientation="vertical"
+    app:layout_behavior="@string/appbar_scrolling_view_behavior">
 
-    <LinearLayout
+    <!-- Character name: outlined field, same as the edit player screen -->
+    <com.google.android.material.textfield.TextInputLayout
+        style="@style/Widget.SecretRoller.TextInputLayout.Outlined"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content">
+        android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="16dp"
+        android:layout_marginEnd="16dp"
+        android:hint="@string/hint_character_name">
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="match_parent"
-            android:layout_marginStart="8dp"
-            android:gravity="center"
-            android:text="@string/label_player_name" />
-
-        <EditText
+        <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/player_name_editText"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="8dp"
-            android:hint="@string/hint_player_name"
-            android:imeOptions="actionDone"
-            android:inputType="textPersonName" />
+            android:imeOptions="actionNext"
+            android:inputType="textPersonName|textCapWords"
+            android:maxLines="1" />
+    </com.google.android.material.textfield.TextInputLayout>
 
-    </LinearLayout>
-
-    <LinearLayout
+    <!-- Session code: capitals with wide letter spacing, same look as the session card.
+         The helper text below the field stays visible, so a new player always sees
+         where the code comes from (a hint would disappear once the field has focus). -->
+    <com.google.android.material.textfield.TextInputLayout
+        style="@style/Widget.SecretRoller.TextInputLayout.Outlined"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content">
+        android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginEnd="16dp"
+        android:layout_marginBottom="8dp"
+        android:hint="@string/session_code_label"
+        app:helperText="@string/hint_session_code"
+        app:helperTextEnabled="true">
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="match_parent"
-            android:layout_marginStart="8dp"
-            android:gravity="center"
-            android:text="@string/label_session_code" />
-
-        <EditText
+        <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/session_code_editText"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="8dp"
-            android:hint="@string/hint_session_code"
-            android:imeOptions="actionNext"
-            android:inputType="textCapCharacters" />
+            android:imeOptions="actionDone"
+            android:inputType="textCapCharacters|textNoSuggestions"
+            android:letterSpacing="0.12"
+            android:maxLines="1"
+            android:textStyle="bold" />
+    </com.google.android.material.textfield.TextInputLayout>
 
-    </LinearLayout>
-
-
-
+    <!-- Fills the space between the fields and the action row, and scrolls -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/detailed_skill_recyclerView"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1" />
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:paddingBottom="8dp" />
 
-    <Button
-        android:id="@+id/add_skill_button"
+    <!-- Fixed action row. One filled primary action per screen: "Send to GM". -->
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_margin="8dp"
-        android:text="@string/button_add_skill" />
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginEnd="16dp"
+        android:layout_marginBottom="16dp"
+        android:orientation="horizontal">
 
-    <Button
-        android:id="@+id/button_send_to_gm"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_margin="8dp"
-        android:text="@string/button_send_to_gm" />
+        <Button
+            android:id="@+id/add_skill_button"
+            style="@style/Widget.SecretRoller.Button.Outlined"
+            android:layout_width="0dp"
+            android:layout_height="56dp"
+            android:layout_marginEnd="12dp"
+            android:layout_weight="1"
+            android:text="@string/button_add_skill" />
+
+        <Button
+            android:id="@+id/button_send_to_gm"
+            android:layout_width="0dp"
+            android:layout_height="56dp"
+            android:layout_weight="1"
+            android:text="@string/button_send_to_gm" />
+    </LinearLayout>
 
 </LinearLayout>

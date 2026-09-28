@@ -13,4 +13,24 @@
         <attr name="android:textSize" />
     </declare-styleable>
 
+    <!-- App-specific color roles on top of the Material 3 roles (colorPrimary, colorSurface, ...).
+     Layouts and code read these via ?attr/... or MaterialColors.getColor(view, R.attr...),
+     never via @color/..., so a skin only has to give them other values. -->
+    <attr name="srColorWordmark" format="color" />
+    <attr name="srColorDieDefault" format="color" />
+
+    <!-- Degrees of success. Critical = solid fill + "on" color for text on it,
+         regular = text color + tinted "container" background. -->
+    <attr name="srColorDegreeCritSuccess" format="color" />
+    <attr name="srColorOnDegreeCritSuccess" format="color" />
+    <attr name="srColorDegreeSuccess" format="color" />
+    <attr name="srColorDegreeSuccessContainer" format="color" />
+    <attr name="srColorDegreeFail" format="color" />
+    <attr name="srColorDegreeFailContainer" format="color" />
+    <attr name="srColorDegreeCritFail" format="color" />
+    <attr name="srColorOnDegreeCritFail" format="color" />
+
+    <!-- Session status lamp in the drawer -->
+    <attr name="srColorSessionOnline" format="color" />
+    <attr name="srColorSessionOffline" format="color" />
 </resources>

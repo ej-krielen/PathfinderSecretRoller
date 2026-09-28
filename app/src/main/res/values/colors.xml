@@ -1,58 +1,83 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+    Secret Roller - default theme "Bordeaux" (LIGHT)
+    Source: "App theme options" design canvas (Palette & type artboard).
+    The dark variant lives in values-night/colors.xml with identical names.
+-->
 <resources>
-    <!-- Brand blues -->
-    <color name="md_primary">#3F51B5</color>
+
+    <!-- ============ Palette (raw values, only reference these in this file) ============ -->
+    <color name="sr_background">#F5F0E8</color>
+    <color name="sr_surface">#FFFFFF</color>
+    <color name="sr_surface_high">#ECE4D8</color>
+    <color name="sr_surface_highest">#E4DACB</color>
+    <color name="sr_outline">#DCD1C2</color>
+    <color name="sr_bordeaux">#7C2632</color>
+    <color name="sr_gold">#8A661C</color>
+    <color name="sr_text">#1E191B</color>
+    <color name="sr_text_muted">#5C5350</color>
+    <color name="sr_online">#2E8A4A</color>
+    <!-- App name in the toolbar and drawer: bordeaux in light, gold in dark -->
+    <color name="sr_wordmark">@color/sr_bordeaux</color>
+
+    <!-- ============ Material 3 roles ============ -->
+    <!-- Primary = bordeaux: filled buttons ("Roll for party", "Send to GM") -->
+    <color name="md_primary">@color/sr_bordeaux</color>
     <color name="md_on_primary">#FFFFFF</color>
-    <color name="md_primary_container">#C5CAE9</color>
-    <color name="primary_gradient_light">#7986CB</color>
+    <color name="md_primary_container">#F4D3D7</color>        <!-- active drawer item -->
+    <color name="md_on_primary_container">#5A1A24</color>
 
-    <!-- Actions (orange) -->
-    <color name="md_secondary">#FF7043</color>
+    <!-- Secondary = gold: wordmark, text buttons, active controls, cursor -->
+    <color name="md_secondary">@color/sr_gold</color>
     <color name="md_on_secondary">#FFFFFF</color>
-    <color name="md_secondary_container">#FFD2BE</color>
-    <color name="secondary_gradient_light">#FFAB80</color>
+    <color name="md_secondary_container">#F6E7B8</color>
+    <color name="md_on_secondary_container">#3D2C00</color>
 
-    <!-- Surfaces / text -->
-    <color name="md_surface">#FFFBFE</color>
-    <color name="md_on_surface">#1C1B1F</color>
-    <color name="md_surface_variant">#E7E0EC</color>
-    <color name="md_on_surface_variant">#49454F</color>
+    <!-- Background and surfaces -->
+    <color name="md_background">@color/sr_background</color>
+    <color name="md_on_background">@color/sr_text</color>
+    <color name="md_surface">@color/sr_background</color>
+    <color name="md_on_surface">@color/sr_text</color>
+    <color name="md_surface_variant">@color/sr_surface_high</color>
+    <color name="md_on_surface_variant">@color/sr_text_muted</color>
+
+    <!-- Cards, drawer, dialogs, menus (M3 surface containers) -->
+    <color name="md_surface_container_lowest">@color/sr_surface</color>
+    <color name="md_surface_container_low">@color/sr_surface</color>
+    <color name="md_surface_container">@color/sr_surface</color>
+    <color name="md_surface_container_high">@color/sr_surface_high</color>
+    <color name="md_surface_container_highest">@color/sr_surface_highest</color>
 
     <!-- Borders / dividers -->
-    <color name="md_outline">#79747E</color>
-    <color name="md_outline_variant">#CAC4D0</color>
-
-
-    <!-- Backgrounds -->
-    <color name="md_background">#FFFBFE</color>
-    <color name="md_on_background">#1C1B1F</color>
+    <color name="md_outline">#8F847C</color>                  <!-- input fields: must reach 3:1 -->
+    <color name="md_outline_variant">@color/sr_outline</color> <!-- decorative borders/dividers -->
 
     <!-- Errors -->
-    <color name="md_error">#B00020</color>
+    <color name="md_error">#8C1D2C</color>
     <color name="md_on_error">#FFFFFF</color>
 
-    <!-- Legacy -->
-    <color name="white">#FFFFFF</color>
+    <!-- ============ Degrees of success (always pair with an icon/label) ============ -->
+    <color name="degree_crit_success">#7A5A00</color>
+    <color name="degree_success">#185F70</color>
+    <color name="degree_success_bg">#D6ECF1</color>
+    <color name="degree_fail">#9A4710</color>
+    <color name="degree_fail_bg">#F8DFCB</color>
+    <color name="degree_crit_fail">#8C1D2C</color>
 
-    <color name="die_default">#FF8800</color>        <!-- your orange -->
-    <color name="die_crit_success">#22C55E</color>   <!-- green -->
-    <color name="die_crit_fail">#EF4444</color>      <!-- red -->
-    <color name="outcome_crit_success_bg">#15803D</color>
-    <color name="outcome_crit_fail_bg">#B91C1C</color>
+    <!-- ============ Legacy names -> new tokens (keeps existing layouts working) ============ -->
+    <color name="primary_gradient_light">#9A3542</color>
 
-    <color name="session_active_background">#DCEFDD</color>
-    <color name="session_inactive_background">#ECECEC</color>
+    <!-- Regular rolls get a neutral die, so gold (nat 20) and red (nat 1) stand out -->
+    <color name="die_default">@color/sr_text_muted</color>
 
-    <color name="outcome_success_bg">#E6F6EC</color>
-    <color name="outcome_success_stroke">#4D22C55E</color>
-    <color name="outcome_success_text">#15803D</color>
-    <color name="outcome_fail_bg">#FDECEC</color>
-    <color name="outcome_fail_stroke">#4DEF4444</color>
-    <color name="outcome_fail_text">#B91C1C</color>
+    <!-- Critical outcomes are SOLID pills (success/failure stay tinted), so they stand out -->
+    <color name="outcome_crit_success_text">#FFFFFF</color>
+    <color name="outcome_crit_fail_text">#FFFFFF</color>
 
-    <color name="session_lamp_on">#4CAF50</color>
-    <color name="session_lamp_off">#F44336</color>
+    <color name="session_lamp_on">@color/sr_online</color>
+    <color name="session_lamp_off">@color/degree_crit_fail</color>
 
-    <color name="nav_category_background">#5C6BC0</color>
+    <color name="ic_launcher_background">#7C2632</color>
+    <color name="ic_launcher_foreground">#F6E7B8</color>
 
 </resources>
