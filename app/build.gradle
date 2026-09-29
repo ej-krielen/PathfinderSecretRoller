@@ -20,15 +20,15 @@ android {
         applicationId = "nl.rekijan.pathfindersecretroller"
         minSdk = 27
         targetSdk = 37
-        versionCode = 18
-        versionName = "5.0"
+        versionCode = 19
+        versionName = "5.0.1"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
         release {
-            minifyEnabled false
+            minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }

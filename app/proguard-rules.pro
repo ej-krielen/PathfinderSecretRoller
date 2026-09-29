@@ -19,3 +19,15 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# Readable stack traces in Play Console (with mapping.txt), without real file names
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
+
+# Generics and annotations: required for Gson TypeToken and Firestore
+-keepattributes Signature,*Annotation*,InnerClasses,EnclosingMethod
+
+# Models serialized via Gson (local storage) and Firestore (online sessions):
+# keep class names, fields, getters/setters, no-arg constructors and enum constants intact,
+# so data saved by earlier unminified versions can still be read after updating
+-keep class nl.rekijan.pathfindersecretroller.core.model.** { *; }
