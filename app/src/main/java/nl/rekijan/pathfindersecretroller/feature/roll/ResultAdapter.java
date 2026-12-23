@@ -1,8 +1,5 @@
 package nl.rekijan.pathfindersecretroller.feature.roll;
 
-import android.content.Context;
-import android.content.res.ColorStateList;
-import android.graphics.Color;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -10,20 +7,22 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
-import androidx.core.graphics.ColorUtils;
-import androidx.core.widget.ImageViewCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
-import com.google.android.material.color.MaterialColors;
 
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
+import java.util.Map;
 
 import nl.rekijan.pathfindersecretroller.app.AppConstants;
 import nl.rekijan.pathfindersecretroller.app.AppExtension;
 import nl.rekijan.pathfindersecretroller.R;
+import nl.rekijan.pathfindersecretroller.core.model.DegreeCalculator;
 import nl.rekijan.pathfindersecretroller.core.model.PlayerModel;
+import nl.rekijan.pathfindersecretroller.core.model.Proficiency;
+import nl.rekijan.pathfindersecretroller.core.model.SavesAndSpellAttack;
 import nl.rekijan.pathfindersecretroller.core.model.SkillModel;
 import nl.rekijan.pathfindersecretroller.core.util.CommonUtils;
 
@@ -40,6 +39,12 @@ public class ResultAdapter extends RecyclerView.Adapter<ResultAdapter.PlayerView
     private final AppExtension mApp;
     private final String mSkillName;
     private final ArrayList<PlayerModel> mPlayers;
+    /** Flat check of each player, rolled along with the d20 so the switch never rerolls. */
+    private final Map<PlayerModel, Integer> mFlatChecks = new IdentityHashMap<>();
+    /** The DC, or the AC for a spell attack; 0 while nothing has been entered. */
+    private int mTarget;
+    private int mAttackPenalty;
+    private boolean mUndetected;
 
     ////////////////////////////////////////////////////////////////////////////////////////////////
     /// Constructor
@@ -55,17 +60,17 @@ public class ResultAdapter extends RecyclerView.Adapter<ResultAdapter.PlayerView
     ////////////////////////////////////////////////////////////////////////////////////////////////
     /**
      * Rolls a d20 for each player, updates natural rolls, modifies totals,
-     * and calculates degrees of success against the current party DC.
+     * and calculates degrees of success against the current target.
      */
     public void rollDice() {
-        int dc = mApp.getDCValue();
         for (PlayerModel p : mPlayers) {
             SkillModel playerSkill = findSkillForPlayer(p);
             int diceRoll = CommonUtils.getInstance().rollD20();
-            int endResult = diceRoll + (playerSkill != null ? playerSkill.getModifier() : 0);
+            int endResult = diceRoll + (playerSkill != null ? playerSkill.getModifier() : 0) + mAttackPenalty;
             p.setNaturalRoll(diceRoll);
             p.setCheckResult(endResult);
-            evaluateOutcome(p, dc);
+            mFlatChecks.put(p, CommonUtils.getInstance().rollD20());
+            evaluateOutcome(p, mTarget);
         }
         notifyItemRangeChanged(0, mPlayers.size());
     }
@@ -77,10 +82,27 @@ public class ResultAdapter extends RecyclerView.Adapter<ResultAdapter.PlayerView
      * @param dc The check DC value to verify success against.
      */
     public void calculateSuccess(int dc) {
+        mTarget = dc;
         for (PlayerModel p : mPlayers) {
             evaluateOutcome(p, dc);
         }
         notifyItemRangeChanged(0, mPlayers.size());
+    }
+
+    /** Applies the multiple attack penalty to the dice already rolled. */
+    public void setAttackPenalty(int penalty) {
+        mAttackPenalty = penalty;
+        for (PlayerModel p : mPlayers) {
+            SkillModel playerSkill = findSkillForPlayer(p);
+            p.setCheckResult(p.getNaturalRoll() + (playerSkill != null ? playerSkill.getModifier() : 0) + penalty);
+        }
+        calculateSuccess(mTarget);
+    }
+
+    /** Turns the flat check for an undetected target on or off, keeping the dice. */
+    public void setUndetected(boolean undetected) {
+        mUndetected = undetected;
+        calculateSuccess(mTarget);
     }
 
     ////////////////////////////////////////////////////////////////////////////////////////////////
@@ -110,9 +132,19 @@ public class ResultAdapter extends RecyclerView.Adapter<ResultAdapter.PlayerView
             holder.d20ValueTextView.setText(String.valueOf(player.getNaturalRoll()));
             holder.checkValueTextView.setText(String.valueOf(player.getCheckResult()));
 
-            holder.proficiencyValueTextView.setText(playerSkill.getProficiency());
+            holder.proficiencyValueTextView.setText(
+                    Proficiency.fromStored(playerSkill.getProficiency(), mApp).getLabelRes());
             int mod = playerSkill.getModifier();
-            holder.modValueTextView.setText(mod >= 0 ? "+" + mod : String.valueOf(mod));
+            String modText = mod >= 0 ? "+" + mod : String.valueOf(mod);
+            holder.modValueTextView.setText(mAttackPenalty == 0 ? modText
+                    : mApp.getString(R.string.result_mod_with_map, modText, mAttackPenalty));
+
+            Integer flatCheck = mFlatChecks.get(player);
+            boolean showFlatCheck = mUndetected && flatCheck != null;
+            holder.flatCheckTextView.setVisibility(showFlatCheck ? View.VISIBLE : View.GONE);
+            if (showFlatCheck) {
+                holder.flatCheckTextView.setText(mApp.getString(R.string.flat_check_value, flatCheck));
+            }
 
             holder.outcomeTextView.setText(player.getOutcome());
 
@@ -121,21 +153,16 @@ public class ResultAdapter extends RecyclerView.Adapter<ResultAdapter.PlayerView
                 degree = AppConstants.DegreeOfSuccess.FAILURE;
             }
 
-            bindOutcome(holder, degree);
+            OutcomeStyler.apply(holder.resultCardView, holder.outcomeTextView, degree);
+            // Without a target there is no outcome yet, unless the flat check already failed
+            boolean hasOutcome = mTarget > 0 || (showFlatCheck
+                    && !SavesAndSpellAttack.passesUndetectedFlatCheck(flatCheck));
+            holder.outcomeTextView.setVisibility(hasOutcome ? View.VISIBLE : View.INVISIBLE);
+            if (!hasOutcome) {
+                holder.resultCardView.setStrokeWidth(0);
+            }
 
-            int nat = player.getNaturalRoll();
-            int colorAttr = (nat == 20) ? R.attr.srColorDegreeCritSuccess
-                    : (nat == 1) ? R.attr.srColorDegreeCritFail
-                      : R.attr.srColorDieDefault;
-
-            int tint = MaterialColors.getColor(holder.d20Icon, colorAttr);
-            ImageViewCompat.setImageTintList(holder.d20Icon, ColorStateList.valueOf(tint));
-
-            // Pick whichever of white/black contrasts more with the die. A plain luminance
-            // threshold picked white on mid-tone dies such as the dark-mode pink nat 1 (2.7:1).
-            int textColor = ColorUtils.calculateContrast(Color.WHITE, tint)
-                    >= ColorUtils.calculateContrast(Color.BLACK, tint) ? Color.WHITE : Color.BLACK;
-            holder.d20ValueTextView.setTextColor(textColor);
+            OutcomeStyler.applyDie(holder.d20Icon, holder.d20ValueTextView, player.getNaturalRoll());
 
             holder.rerollPlayerButton.setOnClickListener(v -> rerollDice(player));
         }
@@ -155,6 +182,7 @@ public class ResultAdapter extends RecyclerView.Adapter<ResultAdapter.PlayerView
         final TextView proficiencyValueTextView;
         final TextView modValueTextView;
         final ImageView d20Icon;
+        final TextView flatCheckTextView;
 
         PlayerViewHolder(View itemView) {
             super(itemView);
@@ -167,68 +195,23 @@ public class ResultAdapter extends RecyclerView.Adapter<ResultAdapter.PlayerView
             proficiencyValueTextView = itemView.findViewById(R.id.result_player_proficiency_textView);
             modValueTextView = itemView.findViewById(R.id.result_player_modifier_textView);
             d20Icon = itemView.findViewById(R.id.d20_icon);
+            flatCheckTextView = itemView.findViewById(R.id.result_player_flat_check_textView);
         }
     }
 
     ////////////////////////////////////////////////////////////////////////////////////////////////
     /// Private helpers
     ////////////////////////////////////////////////////////////////////////////////////////////////
-    /**
-     * Styles the outcome pill and the card for a degree of success. The pill label names the
-     * outcome, so it never depends on color alone. Critical outcomes get a solid pill and a
-     * colored card border so they stand out from regular success/failure (tinted pill, no border).
-     */
-    private void bindOutcome(PlayerViewHolder holder, AppConstants.DegreeOfSuccess degree) {
-        Context context = holder.itemView.getContext();
-
-        int backgroundRes;
-        int textColorAttr;
-        int cardStrokeColorAttr = 0; // 0 = no border
-        switch (degree) {
-            case CRITICAL_SUCCESS:
-                backgroundRes = R.drawable.bg_outcome_crit_success;
-                textColorAttr = R.attr.srColorOnDegreeCritSuccess;
-                cardStrokeColorAttr = R.attr.srColorDegreeCritSuccess;
-                break;
-            case SUCCESS:
-                backgroundRes = R.drawable.bg_outcome_success;
-                textColorAttr = R.attr.srColorDegreeSuccess;
-                break;
-            case CRITICAL_FAILURE:
-                backgroundRes = R.drawable.bg_outcome_crit_fail;
-                textColorAttr = R.attr.srColorOnDegreeCritFail;
-                cardStrokeColorAttr = R.attr.srColorDegreeCritFail;
-                break;
-            case FAILURE:
-            default:
-                backgroundRes = R.drawable.bg_outcome_fail;
-                textColorAttr = R.attr.srColorDegreeFail;
-                break;
-        }
-
-        int textColor = MaterialColors.getColor(holder.outcomeTextView, textColorAttr);
-        TextView outcome = holder.outcomeTextView;
-        outcome.setBackgroundResource(backgroundRes);
-        outcome.setTextColor(textColor);
-
-        // Always set both values: views are recycled, so a critical border must be cleared again
-        if (cardStrokeColorAttr != 0) {
-            holder.resultCardView.setStrokeColor(MaterialColors.getColor(holder.resultCardView, cardStrokeColorAttr));
-            holder.resultCardView.setStrokeWidth(context.getResources().getDimensionPixelSize(R.dimen.outcome_critical_card_stroke));
-        } else {
-            holder.resultCardView.setStrokeWidth(0);
-        }
-    }
-
     /** Re-rolls a single player's check and recalculates outcomes. */
     private void rerollDice(PlayerModel player) {
         SkillModel playerSkill = findSkillForPlayer(player);
         int diceRoll = CommonUtils.getInstance().rollD20();
-        int endResult = diceRoll + (playerSkill != null ? playerSkill.getModifier() : 0);
+        int endResult = diceRoll + (playerSkill != null ? playerSkill.getModifier() : 0) + mAttackPenalty;
         player.setNaturalRoll(diceRoll);
         player.setCheckResult(endResult);
+        mFlatChecks.put(player, CommonUtils.getInstance().rollD20());
 
-        evaluateOutcome(player, mApp.getDCValue());
+        evaluateOutcome(player, mTarget);
 
         int position = mPlayers.indexOf(player);
         if (position != -1) {
@@ -248,42 +231,13 @@ public class ResultAdapter extends RecyclerView.Adapter<ResultAdapter.PlayerView
 
     /** Calculates the degree of success for a single player against a DC, per PF2e rules. */
     private void evaluateOutcome(PlayerModel p, int dc) {
-        int result = p.getCheckResult();
-
-        AppConstants.DegreeOfSuccess degree;
-        if (result >= dc + 10) {
-            degree = AppConstants.DegreeOfSuccess.CRITICAL_SUCCESS;
-        } else if (result >= dc) {
-            degree = AppConstants.DegreeOfSuccess.SUCCESS;
-        } else if (result <= dc - 10) {
-            degree = AppConstants.DegreeOfSuccess.CRITICAL_FAILURE;
-        } else {
+        AppConstants.DegreeOfSuccess degree = DegreeCalculator.degree(p.getCheckResult(), p.getNaturalRoll(), dc);
+        int outcomeStringRes = OutcomeStyler.label(degree);
+        // A failed flat check means the spell misses, whatever the attack roll was
+        Integer flatCheck = mFlatChecks.get(p);
+        if (mUndetected && flatCheck != null && !SavesAndSpellAttack.passesUndetectedFlatCheck(flatCheck)) {
             degree = AppConstants.DegreeOfSuccess.FAILURE;
-        }
-
-        // A natural 20 shifts the result one step better; a natural 1 shifts it one step worse.
-        int naturalRoll = p.getNaturalRoll();
-        if (naturalRoll == 20 && degree.ordinal() < AppConstants.DegreeOfSuccess.CRITICAL_SUCCESS.ordinal()) {
-            degree = AppConstants.DegreeOfSuccess.values()[degree.ordinal() + 1];
-        } else if (naturalRoll == 1 && degree.ordinal() > AppConstants.DegreeOfSuccess.CRITICAL_FAILURE.ordinal()) {
-            degree = AppConstants.DegreeOfSuccess.values()[degree.ordinal() - 1];
-        }
-
-        int outcomeStringRes;
-        switch (degree) {
-            case CRITICAL_SUCCESS:
-                outcomeStringRes = R.string.result_critical_success;
-                break;
-            case SUCCESS:
-                outcomeStringRes = R.string.result_success;
-                break;
-            case CRITICAL_FAILURE:
-                outcomeStringRes = R.string.result_critical_fail;
-                break;
-            case FAILURE:
-            default:
-                outcomeStringRes = R.string.result_failed;
-                break;
+            outcomeStringRes = R.string.result_flat_check_failed;
         }
         p.setOutcome(mApp.getString(outcomeStringRes));
         p.setDegreeOfSuccess(degree);

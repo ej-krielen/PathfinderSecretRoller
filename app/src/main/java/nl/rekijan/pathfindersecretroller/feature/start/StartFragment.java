@@ -10,12 +10,19 @@ import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import java.util.ArrayList;
+import java.util.List;
 import nl.rekijan.pathfindersecretroller.R;
 import nl.rekijan.pathfindersecretroller.app.AppExtension;
+import nl.rekijan.pathfindersecretroller.app.MainActivity;
+import nl.rekijan.pathfindersecretroller.feature.identify.IdentifyFragment;
 import nl.rekijan.pathfindersecretroller.core.data.LocalDataRepository;
 import nl.rekijan.pathfindersecretroller.core.util.CommonUtils;
 import nl.rekijan.pathfindersecretroller.feature.session.SessionManager;
 import nl.rekijan.pathfindersecretroller.feature.session.SessionUiHelper;
+import nl.rekijan.pathfindersecretroller.core.model.SavesAndSpellAttack;
+import nl.rekijan.pathfindersecretroller.core.model.SkillModel;
+import nl.rekijan.pathfindersecretroller.feature.skill.SectionHeaderAdapter;
 import nl.rekijan.pathfindersecretroller.feature.skill.SkillListAdapter;
 
 /**
@@ -63,13 +70,26 @@ public class StartFragment extends Fragment implements LocalDataRepository.Playe
 
         mSessionStatusRow = fragmentView.findViewById(R.id.session_status_row);
 
+        fragmentView.findViewById(R.id.identify_button).setOnClickListener(v ->
+                ((MainActivity) requireActivity()).replaceFragment(IdentifyFragment.newInstance()));
+
         mAdapter = new SkillListAdapter();
         mAdapter.addAll(CommonUtils.getInstance().buildDisplaySkillList(getApp()));
 
         RecyclerView skillsRecyclerView = fragmentView.findViewById(R.id.skills_recyclerView);
         skillsRecyclerView.setHasFixedSize(true);
         skillsRecyclerView.setLayoutManager(new LinearLayoutManager(getActivity()));
-        skillsRecyclerView.setAdapter(mAdapter);
+
+        // Saves and spell attack in a collapsible section above the skills
+        SkillListAdapter savesAdapter = new SkillListAdapter();
+        List<SkillModel> saves = new ArrayList<>();
+        for (String name : SavesAndSpellAttack.NAMES) {
+            saves.add(new SkillModel(name));
+        }
+        savesAdapter.addAll(saves);
+        LocalDataRepository data = getApp().getLocalData();
+        skillsRecyclerView.setAdapter(SectionHeaderAdapter.combine(data.isSavesSectionExpanded(),
+                data::setSavesSectionExpanded, savesAdapter, mAdapter));
 
         return fragmentView;
     }

@@ -62,8 +62,9 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/result_player_name_textView" />
 
-        <!-- D20 STACK (icon + number) pinned right, centered to the pill row) -->
+        <!-- D20 STACK (icon + number) pinned right, below the pill -->
         <FrameLayout
+            android:id="@+id/d20_frame"
             android:layout_width="48dp"
             android:layout_height="48dp"
             android:layout_marginStart="12dp"
@@ -101,49 +102,70 @@
                 android:textStyle="bold" />
         </FrameLayout>
 
-        <!-- Row: Proficiency …  Mod … -->
-        <TextView
-            android:id="@+id/proficiency_label_textView"
-            android:layout_width="wrap_content"
+        <!-- Row: Proficiency …  Mod … — wraps to two lines instead of running into the d20 -->
+        <androidx.constraintlayout.helper.widget.Flow
+            android:id="@+id/stats_flow"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:includeFontPadding="false"
-            android:text="@string/result_label_proficiency"
-            android:textSize="14sp"
+            android:layout_marginEnd="8dp"
+            app:constraint_referenced_ids="proficiency_group,modifier_group"
+            app:flow_wrapMode="chain"
+            app:flow_horizontalStyle="packed"
+            app:flow_horizontalBias="0"
+            app:flow_horizontalGap="16dp"
+            app:flow_verticalGap="4dp"
             app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toStartOf="@id/d20_frame"
             app:layout_constraintTop_toBottomOf="@id/result_player_outcome_textView" />
 
-        <TextView
-            android:id="@+id/result_player_proficiency_textView"
+        <!-- Label + value stay together; positioned by the Flow, so no constraints here -->
+        <LinearLayout
+            android:id="@+id/proficiency_group"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="6dp"
-            android:includeFontPadding="false"
-            android:textSize="14sp"
-            app:layout_constraintBaseline_toBaselineOf="@id/proficiency_label_textView"
-            app:layout_constraintStart_toEndOf="@id/proficiency_label_textView" />
+            android:orientation="horizontal">
 
-        <TextView
-            android:id="@+id/modifier_label_textView"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
-            android:includeFontPadding="false"
-            android:text="@string/result_label_modifier"
-            android:textSize="14sp"
-            app:layout_constraintBaseline_toBaselineOf="@id/proficiency_label_textView"
-            app:layout_constraintStart_toEndOf="@id/result_player_proficiency_textView" />
+            <TextView
+                android:id="@+id/proficiency_label_textView"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:includeFontPadding="false"
+                android:text="@string/result_label_proficiency"
+                android:textSize="14sp" />
 
-        <TextView
-            android:id="@+id/result_player_modifier_textView"
+            <TextView
+                android:id="@+id/result_player_proficiency_textView"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:includeFontPadding="false"
+                android:textSize="14sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/modifier_group"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="6dp"
-            android:fontFeatureSettings="tnum"
-            android:includeFontPadding="false"
-            android:textSize="14sp"
-            app:layout_constraintBaseline_toBaselineOf="@id/proficiency_label_textView"
-            app:layout_constraintStart_toEndOf="@id/modifier_label_textView" />
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/modifier_label_textView"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:includeFontPadding="false"
+                android:text="@string/result_label_modifier"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/result_player_modifier_textView"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:fontFeatureSettings="tnum"
+                android:includeFontPadding="false"
+                android:textSize="14sp" />
+        </LinearLayout>
 
         <!-- Row: Check result -->
         <TextView
@@ -155,7 +177,7 @@
             android:textSize="18sp"
             android:textStyle="bold"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/proficiency_label_textView" />
+            app:layout_constraintTop_toBottomOf="@id/stats_flow" />
 
         <TextView
             android:id="@+id/result_player_check_result_textView"
@@ -168,6 +190,18 @@
             android:textStyle="bold"
             app:layout_constraintBaseline_toBaselineOf="@id/check_result_label_textView"
             app:layout_constraintStart_toEndOf="@id/check_result_label_textView" />
+
+        <!-- Spell attack against an undetected target only -->
+        <TextView
+            android:id="@+id/result_player_flat_check_textView"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:fontFeatureSettings="tnum"
+            android:textSize="14sp"
+            android:visibility="gone"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/check_result_label_textView" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 </com.google.android.material.card.MaterialCardView>

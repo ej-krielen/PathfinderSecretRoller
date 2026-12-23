@@ -25,11 +25,15 @@ import nl.rekijan.pathfindersecretroller.app.AppExtension;
 import nl.rekijan.pathfindersecretroller.R;
 import nl.rekijan.pathfindersecretroller.core.util.GenericTextWatcher;
 import nl.rekijan.pathfindersecretroller.core.model.Proficiency;
+import nl.rekijan.pathfindersecretroller.core.model.SavesAndSpellAttack;
 import nl.rekijan.pathfindersecretroller.core.model.SkillModel;
 
 /**
  * Adapter for editing a player's skills: name, proficiency, modifier.
  * Also supports removing a skill via a confirmation dialog.
+ * <p>
+ * One instance shows either the ordinary skills or the saves and spell attack of the same list.
+ * The latter have a fixed name and cannot be removed.
  *
  * @author Erik-Jan Krielen rekijan.apps@gmail.com
  * @since 3-3-2019
@@ -45,13 +49,18 @@ public class DetailedSkillAdapter extends RecyclerView.Adapter<DetailedSkillAdap
 
     private final AppExtension mApp;
     private final Listener mListener;
+    private final boolean mFixedEntries;
+    /** The player's own list; changes are made here. */
+    private List<SkillModel> mAllSkills = new ArrayList<>();
+    /** The part of {@link #mAllSkills} this adapter shows. */
     private List<SkillModel> mSkills = new ArrayList<>();
 
     ////////////////////////////////////////////////////////////////////////////////////////////////
     /// Constructor
     ////////////////////////////////////////////////////////////////////////////////////////////////
-    public DetailedSkillAdapter(AppExtension app, Listener listener) {
+    public DetailedSkillAdapter(AppExtension app, boolean fixedEntries, Listener listener) {
         this.mApp = app;
+        this.mFixedEntries = fixedEntries;
         this.mListener = listener;
     }
 
@@ -65,9 +74,13 @@ public class DetailedSkillAdapter extends RecyclerView.Adapter<DetailedSkillAdap
     /**
      * Updates the skill list using DiffUtil for better performance and animations.
      *
-     * @param newSkills The new list of skills.
+     * @param allSkills The player's whole skill list; this adapter shows its own part of it.
      */
-    public void setSkills(List<SkillModel> newSkills) {
+    public void setSkills(List<SkillModel> allSkills) {
+        final List<SkillModel> newSkills = mFixedEntries
+                ? SavesAndSpellAttack.fixedEntries(allSkills)
+                : SavesAndSpellAttack.otherSkills(allSkills);
+        mAllSkills = allSkills;
         DiffUtil.DiffResult diffResult = DiffUtil.calculateDiff(new DiffUtil.Callback() {
             @Override
             public int getOldListSize() {
@@ -99,6 +112,7 @@ public class DetailedSkillAdapter extends RecyclerView.Adapter<DetailedSkillAdap
 
     /** Adds a skill to the list and notifies the adapter. */
     public void addSkill(SkillModel skill) {
+        mAllSkills.add(skill);
         mSkills.add(skill);
         notifyItemInserted(mSkills.size() - 1);
     }
@@ -106,7 +120,8 @@ public class DetailedSkillAdapter extends RecyclerView.Adapter<DetailedSkillAdap
     /** Removes a skill from the list and notifies the adapter. */
     public void removeSkill(int position) {
         if (position >= 0 && position < mSkills.size()) {
-            mSkills.remove(position);
+            SkillModel removed = mSkills.remove(position);
+            mAllSkills.removeIf(s -> s == removed);
             notifyItemRemoved(position);
         }
     }
@@ -181,9 +196,17 @@ public class DetailedSkillAdapter extends RecyclerView.Adapter<DetailedSkillAdap
             }
         });
 
-        GenericTextWatcher newNameWatcher = new GenericTextWatcher(skill, holder.skillNameEditText);
-        holder.skillNameEditText.setTag(newNameWatcher);
-        holder.skillNameEditText.addTextChangedListener(newNameWatcher);
+        if (mFixedEntries) {
+            // Fixed name, shown as a label; these rows are never recycled for ordinary skills
+            holder.skillNameEditText.setFocusable(false);
+            holder.skillNameEditText.setCursorVisible(false);
+            holder.skillNameEditText.setBackground(null);
+            holder.skillDeleteButton.setVisibility(View.INVISIBLE);
+        } else {
+            GenericTextWatcher newNameWatcher = new GenericTextWatcher(skill, holder.skillNameEditText);
+            holder.skillNameEditText.setTag(newNameWatcher);
+            holder.skillNameEditText.addTextChangedListener(newNameWatcher);
+        }
 
         GenericTextWatcher newModifierWatcher = new GenericTextWatcher(skill, holder.skillModifierEditText);
         holder.skillModifierEditText.setTag(newModifierWatcher);

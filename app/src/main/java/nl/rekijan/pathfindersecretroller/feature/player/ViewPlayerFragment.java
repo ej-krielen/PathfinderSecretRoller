@@ -19,6 +19,8 @@ import androidx.recyclerview.widget.RecyclerView;
 import nl.rekijan.pathfindersecretroller.app.AppExtension;
 import nl.rekijan.pathfindersecretroller.R;
 import nl.rekijan.pathfindersecretroller.core.model.PlayerModel;
+import nl.rekijan.pathfindersecretroller.core.model.SavesAndSpellAttack;
+import nl.rekijan.pathfindersecretroller.feature.skill.SectionHeaderAdapter;
 import nl.rekijan.pathfindersecretroller.feature.skill.ViewSkillAdapter;
 
 /**
@@ -74,7 +76,10 @@ public class ViewPlayerFragment extends Fragment {
         RecyclerView skillRecyclerView = fragmentView.findViewById(R.id.detailed_skill_recyclerView);
         skillRecyclerView.setHasFixedSize(true);
         skillRecyclerView.setLayoutManager(new LinearLayoutManager(getActivity()));
-        skillRecyclerView.setAdapter(new ViewSkillAdapter(player.getSkillModels()));
+        skillRecyclerView.setAdapter(SectionHeaderAdapter.combine(app.getLocalData().isSavesSectionExpanded(),
+                app.getLocalData()::setSavesSectionExpanded,
+                new ViewSkillAdapter(SavesAndSpellAttack.fixedEntries(player.getSkillModels())),
+                new ViewSkillAdapter(SavesAndSpellAttack.otherSkills(player.getSkillModels()))));
 
         if (requireActivity() instanceof AppCompatActivity) {
             ActionBar actionBar = ((AppCompatActivity) requireActivity()).getSupportActionBar();

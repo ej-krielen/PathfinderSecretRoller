@@ -11,6 +11,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -18,11 +19,16 @@ import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.button.MaterialButtonToggleGroup;
+import com.google.android.material.materialswitch.MaterialSwitch;
+import com.google.android.material.textfield.TextInputLayout;
+
 import java.util.ArrayList;
 
 import nl.rekijan.pathfindersecretroller.R;
 import nl.rekijan.pathfindersecretroller.app.AppExtension;
 import nl.rekijan.pathfindersecretroller.core.model.PlayerModel;
+import nl.rekijan.pathfindersecretroller.core.model.SavesAndSpellAttack;
 import nl.rekijan.pathfindersecretroller.core.util.CommonUtils;
 
 /**
@@ -69,6 +75,9 @@ public class ResultFragment extends Fragment {
 
         getParentFragmentManager().setFragmentResultListener(DcPickerDialog.REQUEST_KEY, this, (requestKey, bundle) -> {
             AppExtension app = (AppExtension) requireActivity().getApplicationContext();
+            if (isSpellAttack()) {
+                return; // that field holds an AC
+            }
             int dc = app.getDCValue();
             mDcEditText.setText(String.valueOf(dc)); // triggers auto-calc via TextWatcher
         });
@@ -79,6 +88,14 @@ public class ResultFragment extends Fragment {
         View fragmentView = inflater.inflate(R.layout.fragment_result, container, false);
         final AppExtension app = (AppExtension) requireActivity().getApplicationContext();
 
+        if (SavesAndSpellAttack.isReserved(mSkillName)) {
+            // Players the GM keeps by hand get an entry; session players only count once they sent one
+            for (PlayerModel p : app.getLocalData().getPlayers()) {
+                if (p.isManual() || app.getCurrentSessionCode() == null) {
+                    SavesAndSpellAttack.ensureEntry(p.getSkillModels(), mSkillName);
+                }
+            }
+        }
         ArrayList<PlayerModel> playersWithSkill =
                 CommonUtils.getInstance().filterPlayersHavingSkill(app.getLocalData().getPlayers(), mSkillName);
         mAdapter = new ResultAdapter(app, playersWithSkill, mSkillName);
@@ -89,16 +106,24 @@ public class ResultFragment extends Fragment {
 
         mDcEditText = fragmentView.findViewById(R.id.dc_editText);
 
-        // Initial roll + calculate with persisted DC if available
-        String oldDcValue = String.valueOf(app.getDCValue());
+        fragmentView.findViewById(R.id.results_none_textView)
+                .setVisibility(playersWithSkill.isEmpty() ? View.VISIBLE : View.GONE);
+
+        // Initial roll + calculate with the persisted DC (or AC) if available
+        int target = isSpellAttack() ? app.getLocalData().getSpellAttackAc() : app.getDCValue();
+        mAdapter.calculateSuccess(target);
         mAdapter.rollDice();
-        if (!TextUtils.isEmpty(oldDcValue)) {
-            mDcEditText.setText(oldDcValue); // triggers TextWatcher below
+        if (target > 0) {
+            mDcEditText.setText(String.valueOf(target));
         }
 
         // Open DC picker dialog
         Button pickDcButton = fragmentView.findViewById(R.id.pick_dc_button);
         pickDcButton.setOnClickListener(v -> showDcPickerDialog());
+
+        if (isSpellAttack()) {
+            showSpellAttackOptions(fragmentView);
+        }
 
         // --- Auto-calc on valid positive input ---
         mDcEditText.addTextChangedListener(new TextWatcher() {
@@ -116,7 +141,7 @@ public class ResultFragment extends Fragment {
             public void afterTextChanged(Editable s) {
                 Integer dc = parsePositiveInt(s == null ? null : s.toString());
                 if (dc != null) {
-                    app.setDCValue(dc);
+                    saveTarget(dc);
                     mAdapter.calculateSuccess(dc);
                 }
                 // If dc is invalid/empty, do nothing (keeps last valid result on screen).
@@ -133,10 +158,9 @@ public class ResultFragment extends Fragment {
     public void onPause() {
         super.onPause();
         // Save last valid DC if present
-        AppExtension app = (AppExtension) requireActivity().getApplicationContext();
         Integer dc = parsePositiveInt(mDcEditText.getText() == null ? null : mDcEditText.getText().toString());
         if (dc != null) {
-            app.setDCValue(dc);
+            saveTarget(dc);
         }
     }
 
@@ -145,13 +169,43 @@ public class ResultFragment extends Fragment {
     ////////////////////////////////////////////////////////////////////////////////////////////////
     /** Rolls again for everyone on this screen, keeping the DC field as it is. */
     private void reRollDice() {
-        AppExtension app = (AppExtension) requireActivity().getApplicationContext();
-        Integer dc = parsePositiveInt(mDcEditText.getText() == null ? null : mDcEditText.getText().toString());
-        if (dc != null) {
-            app.setDCValue(dc);
-        }
-        // rollDice() evaluates the outcomes with the saved DC and refreshes the cards
+        // rollDice() evaluates the outcomes with the last valid target and refreshes the cards
         mAdapter.rollDice();
+    }
+
+    private boolean isSpellAttack() {
+        return SavesAndSpellAttack.SPELL_ATTACK.equals(mSkillName);
+    }
+
+    /** Remembers the DC, or the AC for a spell attack, so neither overwrites the other. */
+    private void saveTarget(int target) {
+        AppExtension app = (AppExtension) requireActivity().getApplicationContext();
+        if (isSpellAttack()) {
+            app.getLocalData().setSpellAttackAc(target);
+        } else {
+            app.setDCValue(target);
+        }
+    }
+
+    /** Turns the DC row into an AC field and shows the penalty and undetected options. */
+    private void showSpellAttackOptions(View view) {
+        ((TextView) view.findViewById(R.id.dc_label_textView)).setText(R.string.ac_text_label);
+        ((TextInputLayout) view.findViewById(R.id.dc_inputLayout)).setHint(R.string.ac_hint);
+        view.findViewById(R.id.pick_dc_button).setVisibility(View.GONE);
+        view.findViewById(R.id.spell_attack_options).setVisibility(View.VISIBLE);
+
+        MaterialButtonToggleGroup map = view.findViewById(R.id.map_toggle_group);
+        map.check(R.id.map_none_button);
+        map.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
+            if (isChecked) {
+                int attackIndex = checkedId == R.id.map_second_button ? 1
+                        : checkedId == R.id.map_third_button ? 2 : 0;
+                mAdapter.setAttackPenalty(SavesAndSpellAttack.attackPenalty(attackIndex));
+            }
+        });
+
+        MaterialSwitch undetected = view.findViewById(R.id.undetected_switch);
+        undetected.setOnCheckedChangeListener((button, checked) -> mAdapter.setUndetected(checked));
     }
 
     /** Shows the DC picker dialog. */

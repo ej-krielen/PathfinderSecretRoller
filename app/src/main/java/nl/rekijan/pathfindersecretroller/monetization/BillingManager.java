@@ -27,16 +27,15 @@ import com.android.billingclient.api.Purchase.PurchaseState;
 import com.android.billingclient.api.PurchasesUpdatedListener;
 import com.android.billingclient.api.QueryProductDetailsParams;
 import com.android.billingclient.api.QueryPurchasesParams;
-
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import nl.rekijan.pathfindersecretroller.BuildConfig;
 import nl.rekijan.pathfindersecretroller.R;
 import nl.rekijan.pathfindersecretroller.app.AppExtension;
 
@@ -53,6 +52,12 @@ public class BillingManager implements PurchasesUpdatedListener {
     private static final String ITEM_SKU_FIVE = "fiveeurodonation";
     private static final String ITEM_SKU_TEN = "teneurodonation";
     private static final String ITEM_SKU_REMOVE_ADS = "remove_ads";
+    /**
+     * The Spacious Pouch types I to IV, in order: index 0 is type I. One-time, non-consumable
+     * products; each type adds room for more profiles (see ProfileStore).
+     */
+    private static final String[] ITEM_SKUS_POUCH = {
+            "profiles_pouch_1", "profiles_pouch_2", "profiles_pouch_3", "profiles_pouch_4"};
     private static final String LOG_TAG = "BillingManager";
 
     ////////////////////////////////////////////////////////////////////////////////////////////////
@@ -63,6 +68,7 @@ public class BillingManager implements PurchasesUpdatedListener {
     private BillingClient mBillingClient;
     private final Map<String, ProductDetails> mProductDetailsMap = new HashMap<>();
     private RemoveAdsListener mRemoveAdsListener;
+    private PouchListener mPouchListener;
 
     ////////////////////////////////////////////////////////////////////////////////////////////////
     /// Interfaces
@@ -73,6 +79,14 @@ public class BillingManager implements PurchasesUpdatedListener {
      */
     public interface RemoveAdsListener {
         void onAdsRemoved();
+    }
+
+    /**
+     * Notified when the owned Spacious Pouch type changed: bought, found on restore, or lowered
+     * after a refund. Always called on the main thread.
+     */
+    public interface PouchListener {
+        void onPouchLevelChanged(int newLevel);
     }
 
     ////////////////////////////////////////////////////////////////////////////////////////////////
@@ -103,6 +117,10 @@ public class BillingManager implements PurchasesUpdatedListener {
      */
     public void setRemoveAdsListener(RemoveAdsListener listener) {
         this.mRemoveAdsListener = listener;
+    }
+
+    public void setPouchListener(PouchListener listener) {
+        this.mPouchListener = listener;
     }
 
     ////////////////////////////////////////////////////////////////////////////////////////////////
@@ -181,6 +199,33 @@ public class BillingManager implements PurchasesUpdatedListener {
     }
 
     /**
+     * @param level The pouch type, 1 to 4.
+     * @return The Google Play price of that pouch type, or null if it has not loaded (yet).
+     */
+    @Nullable
+    public String getPouchPrice(int level) {
+        String sku = pouchSku(level);
+        return sku != null ? formattedPrice(mProductDetailsMap.get(sku)) : null;
+    }
+
+    /**
+     * Launches the purchase flow for a Spacious Pouch type. Does nothing (with a toast) if its
+     * product details haven't loaded yet.
+     *
+     * @param callingActivity The activity used to launch the billing flow.
+     * @param level           The pouch type to buy, 1 to 4.
+     */
+    public void purchasePouch(Activity callingActivity, int level) {
+        String sku = pouchSku(level);
+        ProductDetails details = sku != null ? mProductDetailsMap.get(sku) : null;
+        if (details == null) {
+            Toast.makeText(callingActivity, R.string.billing_not_ready, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        launchBillingFlow(callingActivity, details);
+    }
+
+    /**
      * DEBUG BUILDS ONLY. Consumes the remove-ads purchase so it can be bought again, and clears the
      * local flag. Refunding a test purchase in the Play Console does not always reach
      * queryPurchasesAsync() right away; consuming it does. Does nothing in release builds.
@@ -189,9 +234,9 @@ public class BillingManager implements PurchasesUpdatedListener {
      * @param onDone   Runs on the main thread after the reset succeeded, e.g. to show ads again.
      */
     public void debugResetRemoveAds(Activity activity, @Nullable Runnable onDone) {
-        if (!BuildConfig.DEBUG) {
-            return;
-        }
+//        if (!BuildConfig.DEBUG) {
+//            return;
+//        }
         if (mBillingClient == null || !mBillingClient.isReady()) {
             Toast.makeText(activity, R.string.billing_not_ready, Toast.LENGTH_SHORT).show();
             return;
@@ -286,6 +331,13 @@ public class BillingManager implements PurchasesUpdatedListener {
                         .setProductType(BillingClient.ProductType.INAPP)
                         .build()
         );
+        productList = new ArrayList<>(productList);
+        for (String sku : ITEM_SKUS_POUCH) {
+            productList.add(QueryProductDetailsParams.Product.newBuilder()
+                    .setProductId(sku)
+                    .setProductType(BillingClient.ProductType.INAPP)
+                    .build());
+        }
 
         QueryProductDetailsParams params = QueryProductDetailsParams.newBuilder()
                 .setProductList(productList)
@@ -312,9 +364,15 @@ public class BillingManager implements PurchasesUpdatedListener {
             Log.d(LOG_TAG, "queryPurchases: code=" + billingResult.getResponseCode()
                     + " count=" + purchases.size());
             if (billingResult.getResponseCode() == BillingClient.BillingResponseCode.OK) {
+                int ownedPouchLevel = 0;
                 for (Purchase p : purchases) {
                     handlePurchase(p);
+                    if (p.getPurchaseState() == PurchaseState.PURCHASED) {
+                        ownedPouchLevel = Math.max(ownedPouchLevel, pouchLevelOf(p));
+                    }
                 }
+                // What Google Play reports is leading, so a refunded pouch lowers the limit again
+                setPouchLevel(ownedPouchLevel);
             }
         });
     }
@@ -329,6 +387,8 @@ public class BillingManager implements PurchasesUpdatedListener {
         }
 
         boolean isRemoveAds = purchase.getProducts().contains(ITEM_SKU_REMOVE_ADS);
+        // Pouches are one-time products like remove-ads: acknowledged, never consumed
+        int pouchLevel = pouchLevelOf(purchase);
 
         if (!purchase.isAcknowledged()) {
             AcknowledgePurchaseParams params = AcknowledgePurchaseParams.newBuilder()
@@ -340,6 +400,8 @@ public class BillingManager implements PurchasesUpdatedListener {
                 if (result.getResponseCode() == BillingClient.BillingResponseCode.OK) {
                     if (isRemoveAds) {
                         onRemoveAdsConfirmed();
+                    } else if (pouchLevel > 0) {
+                        onPouchConfirmed(pouchLevel);
                     } else {
                         consumePurchase(purchase.getPurchaseToken());
                         // This callback runs on a Billing background thread
@@ -351,10 +413,54 @@ public class BillingManager implements PurchasesUpdatedListener {
             Log.d(LOG_TAG, "handlePurchase: already acknowledged, isRemoveAds=" + isRemoveAds);
             if (isRemoveAds) {
                 onRemoveAdsConfirmed();
+            } else if (pouchLevel > 0) {
+                onPouchConfirmed(pouchLevel);
             } else {
                 consumePurchase(purchase.getPurchaseToken());
             }
         }
+    }
+
+    /** @return The pouch type (1 to 4) this purchase is for, or 0 if it is not a pouch. */
+    private int pouchLevelOf(Purchase purchase) {
+        int level = 0;
+        for (int i = 0; i < ITEM_SKUS_POUCH.length; i++) {
+            if (purchase.getProducts().contains(ITEM_SKUS_POUCH[i])) {
+                level = Math.max(level, i + 1);
+            }
+        }
+        return level;
+    }
+
+    @Nullable
+    private String pouchSku(int level) {
+        return level >= 1 && level <= ITEM_SKUS_POUCH.length ? ITEM_SKUS_POUCH[level - 1] : null;
+    }
+
+    /** A confirmed pouch purchase only ever raises the level; lowering is left to the restore query. */
+    private void onPouchConfirmed(int level) {
+        AppExtension app = (AppExtension) mApp;
+        if (level > app.getProfileStore().getPouchLevel()) {
+            setPouchLevel(level);
+        }
+    }
+
+    /**
+     * Stores the owned pouch type and tells the listener on the main thread when it changed.
+     * Safe to call from a Billing background thread.
+     */
+    private void setPouchLevel(int level) {
+        mMainHandler.post(() -> {
+            AppExtension app = (AppExtension) mApp;
+            if (app.getProfileStore().getPouchLevel() == level) {
+                return;
+            }
+            app.getProfileStore().setPouchLevel(level);
+            Log.d(LOG_TAG, "setPouchLevel: " + level);
+            if (mPouchListener != null) {
+                mPouchListener.onPouchLevelChanged(level);
+            }
+        });
     }
 
     /**

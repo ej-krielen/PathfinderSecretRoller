@@ -11,6 +11,7 @@ import android.widget.TextView;
 import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.ActionBarDrawerToggle;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
@@ -30,17 +31,18 @@ import java.util.List;
 
 import nl.rekijan.ads.AdConsentManager;
 import nl.rekijan.ads.RekijanBannerAdView;
-import nl.rekijan.pathfindersecretroller.BuildConfig;
 import nl.rekijan.pathfindersecretroller.R;
+import nl.rekijan.pathfindersecretroller.core.model.ProfileModel;
 import nl.rekijan.pathfindersecretroller.core.model.SkillModel;
 import nl.rekijan.pathfindersecretroller.core.util.CommonUtils;
 import nl.rekijan.pathfindersecretroller.feature.player.PlayerCharacterFragment;
+import nl.rekijan.pathfindersecretroller.feature.profile.ProfilesFragment;
+import nl.rekijan.pathfindersecretroller.feature.identify.IdentifyResultFragment;
 import nl.rekijan.pathfindersecretroller.feature.roll.ResultFragment;
 import nl.rekijan.pathfindersecretroller.feature.session.SessionFragment;
 import nl.rekijan.pathfindersecretroller.feature.session.SessionManager;
 import nl.rekijan.pathfindersecretroller.feature.session.SessionUiHelper;
 import nl.rekijan.pathfindersecretroller.feature.skill.SkillsManagerFragment;
-import nl.rekijan.pathfindersecretroller.feature.start.RoleSelectionFragment;
 import nl.rekijan.pathfindersecretroller.feature.start.StartFragment;
 import nl.rekijan.pathfindersecretroller.monetization.BillingManager;
 
@@ -65,6 +67,7 @@ public class MainActivity extends AppCompatActivity {
     private NavigationView mNavigationView;
     private ActionBarDrawerToggle mDrawerToggle;
     private OnBackPressedCallback mDrawerBackCallback;
+    private OnBackPressedCallback mProfileRootBackCallback;
     private SessionManager.StateListener mSessionStateListener;
     private RekijanBannerAdView mBottomAdBar;
     private AdConsentManager mAdConsentManager;
@@ -106,7 +109,8 @@ public class MainActivity extends AppCompatActivity {
      */
     public void replaceFragment(Fragment newFragment) {
         FragmentTransaction transaction = getSupportFragmentManager().beginTransaction();
-        if (newFragment instanceof ResultFragment && getResources().getBoolean(R.bool.isTablet)) {
+        if ((newFragment instanceof ResultFragment || newFragment instanceof IdentifyResultFragment)
+                && getResources().getBoolean(R.bool.isTablet)) {
             transaction.replace(R.id.fragment_result, newFragment).commit();
         } else {
             transaction.replace(R.id.fragment_container, newFragment)
@@ -116,19 +120,40 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /**
-     * Route to the appropriate fragment based on the user's role.
-     * Called by RoleSelectionFragment once the user has picked a role.
-     *
-     * @param role The role picked by the user (GM or Player).
+     * Opens the main screen of the active profile: the skill list for a GM, the character for a
+     * player. Called by the start screen after switching profile. Back from there returns to the
+     * start screen.
      */
-    public void routeToRoleFragment(String role) {
+    public void openActiveProfile() {
+        AppExtension app = (AppExtension) getApplicationContext();
+        String role = app.getUserRole();
+        if (role == null) {
+            return;
+        }
         Fragment fragment = ROLE_GM.equals(role)
                 ? StartFragment.newInstance()
                 : PlayerCharacterFragment.newInstance();
+        getSupportFragmentManager().popBackStackImmediate(null, FragmentManager.POP_BACK_STACK_INCLUSIVE);
         getSupportFragmentManager().beginTransaction()
                 .replace(R.id.fragment_container, fragment)
                 .commit();
+        setActionBarTitle(getString(R.string.title_activity_main));
         updateResultPane(role);
+    }
+
+    /** @return The billing manager, or null before onCreate has set it up. */
+    @Nullable
+    public BillingManager getBillingManager() {
+        return mBillingManager;
+    }
+
+    /** Shows the short manual; the dialog scrolls by itself when the text is long. */
+    public void showManual() {
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.manual_title)
+                .setMessage(getText(R.string.manual_text))
+                .setPositiveButton(android.R.string.ok, null)
+                .show();
     }
 
     /**
@@ -169,6 +194,8 @@ public class MainActivity extends AppCompatActivity {
         setSupportActionBar(toolbar);
 
         AppExtension app = (AppExtension) getApplicationContext();
+        // Registered before the drawer's callback, so an open drawer still closes first on back
+        setUpProfileRootBack();
         setUpDrawer(toolbar, app);
 
         mBottomAdBar = findViewById(R.id.bottomAdBar);
@@ -187,27 +214,20 @@ public class MainActivity extends AppCompatActivity {
             mAdConsentManager.requestConsentThenInit(mAdCallback);
         }
 
-        // Add first fragment if fresh start
+        // A fresh start always opens on the profile list
         if (savedInstanceState == null) {
-            String role = app.getUserRole();
-            if (role == null) {
-                getSupportFragmentManager().beginTransaction()
-                        .add(R.id.fragment_container, RoleSelectionFragment.newInstance())
-                        .commit();
-            } else {
-                addInitialFragmentForRole(role);
-            }
-            updateResultPane(role);
+            getSupportFragmentManager().beginTransaction()
+                    .add(R.id.fragment_container, ProfilesFragment.newInstance())
+                    .commit();
+            updateResultPane(null);
         } else {
             String savedTitle = savedInstanceState.getString(STATE_TITLE);
             if (savedTitle != null) {
                 setActionBarTitle(savedTitle);
             }
             // The fragments come back by themselves after a rotation, but the pane's visibility
-            // does not. The stored role stays GM while the role picker is open, so check the screen.
-            boolean onRoleScreen = getSupportFragmentManager()
-                    .findFragmentById(R.id.fragment_container) instanceof RoleSelectionFragment;
-            updateResultPane(onRoleScreen ? null : app.getUserRole());
+            // does not. On the profile list a profile can still be active, so check the screen.
+            updateResultPane(isOnProfilesScreen() ? null : app.getUserRole());
         }
 
         mLastBackStackCount = getSupportFragmentManager().getBackStackEntryCount();
@@ -220,11 +240,13 @@ public class MainActivity extends AppCompatActivity {
                     @Override
                     public void onFragmentResumed(@NonNull FragmentManager fm, @NonNull Fragment f) {
                         updateHomeIndicator();
+                        updateProfileRootBack();
                         refreshDrawer();
                     }
                 }, false);
 
         updateHomeIndicator();
+        updateProfileRootBack();
         refreshDrawer();
 
         CommonUtils.getInstance().hideSoftKeyboard(this);
@@ -236,6 +258,13 @@ public class MainActivity extends AppCompatActivity {
                 mBottomAdBar.destroyCurrentAd();
             }
             refreshDrawer();
+        });
+        mBillingManager.setPouchListener(level -> {
+            // The start screen shows the profile limit, so let it redraw
+            Fragment current = getSupportFragmentManager().findFragmentById(R.id.fragment_container);
+            if (current instanceof ProfilesFragment) {
+                ((ProfilesFragment) current).onPouchChanged();
+            }
         });
         mBillingManager.start(); // connects, queries product details & existing purchases
     }
@@ -325,9 +354,16 @@ public class MainActivity extends AppCompatActivity {
 
         // The whole drawer content lives in the header view; the NavigationView is only the container
         View header = mNavigationView.getHeaderView(0);
-        header.findViewById(R.id.nav_switch_role_button).setOnClickListener(v -> {
+        // NavigationView only adds status-bar padding when it has no header, so the header does it itself
+        ViewCompat.setOnApplyWindowInsetsListener(header, (v, insets) -> {
+            Insets bars = insets.getInsets(
+                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            v.setPadding(v.getPaddingLeft(), bars.top, v.getPaddingRight(), v.getPaddingBottom());
+            return insets;
+        });
+        header.findViewById(R.id.nav_profiles_button).setOnClickListener(v -> {
             mDrawerLayout.closeDrawers();
-            confirmSwitchRole();
+            showProfiles();
         });
         bindDrawerActions(header);
 
@@ -363,15 +399,15 @@ public class MainActivity extends AppCompatActivity {
         bindDrawerAction(header, R.id.nav_manual, this::showManual);
 
         // Debug builds only: long-press "About" to reset the remove-ads test purchase
-        if (BuildConfig.DEBUG) {
-            header.findViewById(R.id.nav_about).setOnLongClickListener(v -> {
-                mDrawerLayout.closeDrawers();
-                if (mBillingManager != null) {
-                    mBillingManager.debugResetRemoveAds(this, this::onRemoveAdsReset);
-                }
-                return true;
-            });
-        }
+//        if (BuildConfig.DEBUG) {
+//            header.findViewById(R.id.nav_about).setOnLongClickListener(v -> {
+//                mDrawerLayout.closeDrawers();
+//                if (mBillingManager != null) {
+//                    mBillingManager.debugResetRemoveAds(this, this::onRemoveAdsReset);
+//                }
+//                return true;
+//            });
+//        }
     }
 
     /** Debug builds only: after the remove-ads reset, run the consent flow and show ads again. */
@@ -398,7 +434,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /** Goes back to the GM's start screen by emptying the back stack. */
-    private void showStartScreen() {
+    public void showStartScreen() {
         getSupportFragmentManager().popBackStackImmediate(null, FragmentManager.POP_BACK_STACK_INCLUSIVE);
     }
 
@@ -415,18 +451,19 @@ public class MainActivity extends AppCompatActivity {
         replaceFragment(target);
     }
 
-    /** Fills the drawer for the current role and session state. */
+    /** Fills the drawer for the active profile and session state. */
     private void refreshDrawer() {
         if (mNavigationView == null || mNavigationView.getHeaderCount() == 0) {
             return;
         }
         AppExtension app = (AppExtension) getApplicationContext();
+        ProfileModel profile = app.getProfileStore().getActiveProfile();
         String role = app.getUserRole();
         String sessionCode = app.getCurrentSessionCode();
         boolean sessionActive = sessionCode != null;
         Fragment current = getSupportFragmentManager().findFragmentById(R.id.fragment_container);
-        boolean onRoleScreen = current instanceof RoleSelectionFragment;
-        boolean isGm = ROLE_GM.equals(role) && !onRoleScreen;
+        boolean onProfilesScreen = current instanceof ProfilesFragment;
+        boolean isGm = ROLE_GM.equals(role) && !onProfilesScreen;
 
         View header = mNavigationView.getHeaderView(0);
 
@@ -445,15 +482,16 @@ public class MainActivity extends AppCompatActivity {
             privacySettingsRow.setVisibility(showPrivacySettings ? View.VISIBLE : View.GONE);
         }
 
-        TextView roleText = header.findViewById(R.id.nav_role_textView);
-        View switchButton = header.findViewById(R.id.nav_switch_role_button);
-        if (role == null || onRoleScreen) {
-            roleText.setText(R.string.nav_role_none);
-            switchButton.setVisibility(View.GONE);
+        // On the profile list no profile is "open", even though one may still be active
+        TextView profileText = header.findViewById(R.id.nav_profile_textView);
+        View profilesButton = header.findViewById(R.id.nav_profiles_button);
+        if (profile == null || onProfilesScreen) {
+            profileText.setText(R.string.nav_profile_none);
+            profilesButton.setVisibility(View.GONE);
         } else {
             String roleName = getString(ROLE_GM.equals(role) ? R.string.nav_role_gm : R.string.nav_role_player);
-            roleText.setText(getString(R.string.nav_current_role, roleName));
-            switchButton.setVisibility(View.VISIBLE);
+            profileText.setText(getString(R.string.nav_current_profile, profile.getName(), roleName));
+            profilesButton.setVisibility(View.VISIBLE);
         }
 
         header.findViewById(R.id.nav_home).setVisibility(isGm ? View.VISIBLE : View.GONE);
@@ -534,7 +572,7 @@ public class MainActivity extends AppCompatActivity {
                 || fragment instanceof SessionFragment
                 || fragment instanceof SkillsManagerFragment
                 || fragment instanceof PlayerCharacterFragment
-                || fragment instanceof RoleSelectionFragment;
+                || fragment instanceof ProfilesFragment;
     }
 
     /** Keeps the title in sync with the back stack, whichever way it changed. */
@@ -546,7 +584,7 @@ public class MainActivity extends AppCompatActivity {
         // Only after a pop. After a push the new fragment has already set its own title.
         if (popped) {
             setActionBarTitle(mTitle);
-            if (count <= 1 && !getResources().getBoolean(R.bool.isTablet)) {
+            if (count == 0 || (count == 1 && !getResources().getBoolean(R.bool.isTablet))) {
                 setActionBarTitle(getString(R.string.title_activity_main));
             }
         }
@@ -557,7 +595,7 @@ public class MainActivity extends AppCompatActivity {
      * pane opens on the first skill if it isn't there yet; for anyone else it is removed and the
      * main content gets the full width.
      *
-     * @param role The role whose screen is shown, or null on the role selection screen.
+     * @param role The role whose screen is shown, or null on the profile list.
      */
     private void updateResultPane(String role) {
         if (!getResources().getBoolean(R.bool.isTablet)) {
@@ -583,47 +621,41 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /**
-     * Adds the initial fragment based on the user's role.
-     *
-     * @param role The user's role (GM or Player).
+     * Goes back to the profile list. The active profile stays active, so a GM's session keeps
+     * running in the background until another profile is opened.
      */
-    private void addInitialFragmentForRole(String role) {
-        Fragment fragment = ROLE_GM.equals(role)
-                ? StartFragment.newInstance()
-                : PlayerCharacterFragment.newInstance();
+    private void showProfiles() {
+        getSupportFragmentManager().popBackStackImmediate(null, FragmentManager.POP_BACK_STACK_INCLUSIVE);
         getSupportFragmentManager().beginTransaction()
-                .add(R.id.fragment_container, fragment)
+                .replace(R.id.fragment_container, ProfilesFragment.newInstance())
                 .commit();
-    }
-
-    /** Displays a confirmation dialog before switching the user's role. */
-    private void confirmSwitchRole() {
-        new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.dialog_switch_role_title)
-                .setMessage(R.string.dialog_switch_role_message)
-                .setPositiveButton(android.R.string.ok, (dialog, which) -> showRoleSelection())
-                .setNegativeButton(R.string.dialog_cancel, null)
-                .show();
-    }
-
-    /** Clears the back stack and shows the role picker again, regardless of current role. */
-    private void showRoleSelection() {
-        getSupportFragmentManager().popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE);
-        getSupportFragmentManager().beginTransaction()
-                .replace(R.id.fragment_container, RoleSelectionFragment.newInstance())
-                .commit();
-
         updateResultPane(null);
-        setActionBarTitle(getString(R.string.title_activity_main));
+        setActionBarTitle(getString(R.string.app_name));
     }
 
-    /** Shows the short manual; the dialog scrolls by itself when the text is long. */
-    private void showManual() {
-        new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.manual_title)
-                .setMessage(getText(R.string.manual_text))
-                .setPositiveButton(android.R.string.ok, null)
-                .show();
+    private boolean isOnProfilesScreen() {
+        return getSupportFragmentManager().findFragmentById(R.id.fragment_container) instanceof ProfilesFragment;
+    }
+
+    /**
+     * Back on a profile's main screen (skill list or character) goes to the profile list instead
+     * of closing the app. Only enabled there; everywhere else back works as before.
+     */
+    private void setUpProfileRootBack() {
+        mProfileRootBackCallback = new OnBackPressedCallback(false) {
+            @Override
+            public void handleOnBackPressed() {
+                showProfiles();
+            }
+        };
+        getOnBackPressedDispatcher().addCallback(this, mProfileRootBackCallback);
+    }
+
+    private void updateProfileRootBack() {
+        Fragment current = getSupportFragmentManager().findFragmentById(R.id.fragment_container);
+        boolean onProfileRoot = getSupportFragmentManager().getBackStackEntryCount() == 0
+                && (current instanceof StartFragment || current instanceof PlayerCharacterFragment);
+        mProfileRootBackCallback.setEnabled(onProfileRoot);
     }
 
     private void applySystemBarInsets() {

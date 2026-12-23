@@ -124,6 +124,24 @@ public class SessionManager {
     }
 
     /**
+     * Lets go of the active profile's session before switching to another profile: removes the
+     * players listener and any pending retry, without stopping the session. The session stays
+     * online and stays stored in that profile, so switching back resumes it with
+     * {@link #resumeOnStartup()}. Call this before the new profile's data is loaded, so no late
+     * update from this session lands in the other profile.
+     */
+    public void detachForProfileSwitch () {
+        cancelRetry();
+        detachPlayersListener();
+        mRetryDelayMs = RETRY_DELAY_MIN_MS;
+    }
+
+    /** Tells the state listeners that the active profile changed, so screens and the drawer redraw. */
+    public void notifyProfileSwitched () {
+        notifyStateChanged();
+    }
+
+    /**
      * Creates a new session on Firestore, owned by the signed-in user. The local players are only
      * swapped out once that succeeded, so a failed start never costs the GM their local players.
      *
@@ -244,6 +262,10 @@ public class SessionManager {
         mPlayersListener = mRepository.listenToPlayers(sessionCode, new SessionRepository.PlayersUpdateListener() {
             @Override
             public void onPlayersUpdated (List<PlayerModel> players) {
+                // Ignore an update for a session that is no longer the active profile's session
+                if (!sessionCode.equals(mApp.getCurrentSessionCode())) {
+                    return;
+                }
                 mRetryDelayMs = RETRY_DELAY_MIN_MS;
                 mApp.getLocalData().applySessionPlayers(players);
             }

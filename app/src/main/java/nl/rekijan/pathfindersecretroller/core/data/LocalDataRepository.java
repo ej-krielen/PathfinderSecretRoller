@@ -4,7 +4,6 @@ import static nl.rekijan.pathfindersecretroller.app.AppConstants.GSON_TAG_LOCAL_
 import static nl.rekijan.pathfindersecretroller.app.AppConstants.GSON_TAG_MY_PLAYER;
 import static nl.rekijan.pathfindersecretroller.app.AppConstants.GSON_TAG_PLAYER_LIST;
 import static nl.rekijan.pathfindersecretroller.app.AppConstants.GSON_TAG_SKILL_LIST;
-import static nl.rekijan.pathfindersecretroller.app.AppConstants.SHARED_PREF_TAG;
 
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -21,19 +20,21 @@ import java.util.List;
 
 import nl.rekijan.pathfindersecretroller.R;
 import nl.rekijan.pathfindersecretroller.core.model.PlayerModel;
+import nl.rekijan.pathfindersecretroller.core.model.SavesAndSpellAttack;
 import nl.rekijan.pathfindersecretroller.core.model.SkillModel;
 
 /**
- * Owns the data that lives only on this device: the master skill list, the players, and this
- * device's own player profile. Screens read and change the data through this class and show it
- * with their own adapters.
+ * Owns the data of the active profile that lives only on this device: the master skill list, the
+ * players, and the profile's own player character. Screens read and change the data through this
+ * class and show it with their own adapters.
  * <p>
  * Every change made through this class notifies the {@link PlayerDataListener}s, so screens can
  * refresh themselves. Changing a player object directly (e.g. renaming it) does not; call
  * {@link #notifyPlayersChanged()} after such a change.
  * <p>
- * Stored as Gson JSON in SharedPreferences under the same keys as before, so data saved by older
- * app versions keeps loading.
+ * Stored as Gson JSON in the active profile's SharedPreferences file, under the same keys older
+ * app versions used in the global file (see {@link ProfileStore}). After switching profile, call
+ * {@link #reload()}.
  *
  * @author Erik-Jan Krielen rekijan.apps@gmail.com
  * @since 28-9-2026
@@ -48,9 +49,16 @@ public class LocalDataRepository {
     }
 
     ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Constants
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    private static final String KEY_SAVES_EXPANDED = "saves_section_expanded";
+    private static final String KEY_SPELL_ATTACK_AC = "spell_attack_ac";
+
+    ////////////////////////////////////////////////////////////////////////////////////////////////
     /// Members
     ////////////////////////////////////////////////////////////////////////////////////////////////
     private final Context mContext;
+    private final ProfileStore mProfiles;
     private final ArrayList<SkillModel> mSkills = new ArrayList<>();
     private final ArrayList<PlayerModel> mPlayers = new ArrayList<>();
     private final List<PlayerDataListener> mPlayerDataListeners = new ArrayList<>();
@@ -58,11 +66,20 @@ public class LocalDataRepository {
     ////////////////////////////////////////////////////////////////////////////////////////////////
     /// Constructor
     ////////////////////////////////////////////////////////////////////////////////////////////////
-    public LocalDataRepository(@NonNull Context context) {
+    public LocalDataRepository(@NonNull Context context, @NonNull ProfileStore profiles) {
         mContext = context.getApplicationContext();
-        loadSkills();
-        // After the skills, because default players get the master skills
-        loadPlayers();
+        mProfiles = profiles;
+        loadAll();
+    }
+
+    /**
+     * Loads the data of the (newly) active profile, keeping the same list objects, and tells the
+     * listeners. Call this after switching profile, once the session listener of the previous
+     * profile has been removed, so no late update lands in the new profile.
+     */
+    public void reload() {
+        loadAll();
+        notifyPlayersChanged();
     }
 
     ////////////////////////////////////////////////////////////////////////////////////////////////
@@ -172,6 +189,7 @@ public class LocalDataRepository {
         for (PlayerModel sessionPlayer : sessionPlayers) {
             // Never trust the flag for players that came from Firestore
             sessionPlayer.setManual(false);
+            SavesAndSpellAttack.normalize(sessionPlayer.getSkillModels());
             merged.add(sessionPlayer);
         }
         replacePlayers(merged);
@@ -209,6 +227,7 @@ public class LocalDataRepository {
         }
         for (PlayerModel saved : backup) {
             if (!saved.isManual()) {
+                SavesAndSpellAttack.normalize(saved.getSkillModels());
                 restored.add(saved);
             }
         }
@@ -221,27 +240,72 @@ public class LocalDataRepository {
     }
 
     ////////////////////////////////////////////////////////////////////////////////////////////////
-    /// Own player profile
+    /// Own player character (player profiles)
     ////////////////////////////////////////////////////////////////////////////////////////////////
     /**
-     * Load this device's own player profile (name + skills), or null if the player hasn't filled
-     * one in yet.
+     * Load this profile's own player character (name + skills), or null if the player hasn't
+     * filled one in yet.
      *
      * @return The PlayerModel of the local player, or null.
      */
     @Nullable
     public PlayerModel getMyPlayer() {
         String json = prefs().getString(GSON_TAG_MY_PLAYER, null);
-        return json != null ? new Gson().fromJson(json, PlayerModel.class) : null;
+        PlayerModel player = json != null ? new Gson().fromJson(json, PlayerModel.class) : null;
+        if (player != null) {
+            SavesAndSpellAttack.normalize(player.getSkillModels());
+        }
+        return player;
     }
 
     /**
-     * Save this device's own player profile locally.
+     * Save this profile's own player character locally.
      *
      * @param player The PlayerModel to save.
      */
     public void saveMyPlayer(@NonNull PlayerModel player) {
         prefs().edit().putString(GSON_TAG_MY_PLAYER, new Gson().toJson(player)).apply();
+    }
+
+    /** @return The session code this player profile last sent its character to, or null. */
+    @Nullable
+    public String getPlayerLastSessionCode() {
+        return prefs().getString(ProfileStore.KEY_PLAYER_LAST_CODE, null);
+    }
+
+    public void setPlayerLastSessionCode(@NonNull String code) {
+        prefs().edit().putString(ProfileStore.KEY_PLAYER_LAST_CODE, code).apply();
+    }
+
+    /**
+     * Forgets the player's last session code, but only if it is the given one. Used when that
+     * session turned out to be gone, so the field isn't pre-filled with a dead code.
+     */
+    public void forgetPlayerLastSessionCode(@NonNull String code) {
+        if (code.equals(getPlayerLastSessionCode())) {
+            prefs().edit().remove(ProfileStore.KEY_PLAYER_LAST_CODE).apply();
+        }
+    }
+
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Saves and spell attack
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /** @return Whether this profile has the saves and spell attack section open. */
+    public boolean isSavesSectionExpanded() {
+        return prefs().getBoolean(KEY_SAVES_EXPANDED, false);
+    }
+
+    public void setSavesSectionExpanded(boolean expanded) {
+        prefs().edit().putBoolean(KEY_SAVES_EXPANDED, expanded).apply();
+    }
+
+    /** @return The last AC used for a spell attack, or 0 if none was entered yet. */
+    public int getSpellAttackAc() {
+        return prefs().getInt(KEY_SPELL_ATTACK_AC, 0);
+    }
+
+    public void setSpellAttackAc(int ac) {
+        prefs().edit().putInt(KEY_SPELL_ATTACK_AC, ac).apply();
     }
 
     ////////////////////////////////////////////////////////////////////////////////////////////////
@@ -277,6 +341,14 @@ public class LocalDataRepository {
     ////////////////////////////////////////////////////////////////////////////////////////////////
     /// Private helpers
     ////////////////////////////////////////////////////////////////////////////////////////////////
+    private void loadAll() {
+        mSkills.clear();
+        mPlayers.clear();
+        loadSkills();
+        // After the skills, because default players get the master skills
+        loadPlayers();
+    }
+
     /** Loads the saved skills, or the default skills when nothing has been saved yet. */
     private void loadSkills() {
         String json = prefs().getString(GSON_TAG_SKILL_LIST, null);
@@ -285,6 +357,8 @@ public class LocalDataRepository {
         ArrayList<SkillModel> saved = new Gson().fromJson(json, type);
         if (saved != null) {
             mSkills.addAll(saved);
+            // A save or spell attack added by hand now lives in its own section
+            mSkills.removeIf(s -> SavesAndSpellAttack.isReserved(s.getName()));
             return;
         }
         // Skills that have secret rolls you will often need to roll for
@@ -304,12 +378,21 @@ public class LocalDataRepository {
         }
     }
 
-    /** Loads the saved players, or four default players with the master skills. */
+    /**
+     * Loads the saved players. A new GM profile starts with four default players with the master
+     * skills; a player profile starts empty, since it has no player list.
+     */
     private void loadPlayers() {
         String json = prefs().getString(GSON_TAG_PLAYER_LIST, null);
         ArrayList<PlayerModel> saved = new Gson().fromJson(json, playerListType());
         if (saved != null) {
+            for (PlayerModel p : saved) {
+                SavesAndSpellAttack.normalize(p.getSkillModels());
+            }
             mPlayers.addAll(saved);
+            return;
+        }
+        if (!mProfiles.isActiveGm()) {
             return;
         }
         for (int i = 1; i <= 4; i++) {
@@ -332,7 +415,8 @@ public class LocalDataRepository {
         }.getType();
     }
 
+    /** The active profile's file; looked up on every call, so a profile switch takes effect at once. */
     private SharedPreferences prefs() {
-        return mContext.getSharedPreferences(SHARED_PREF_TAG, Context.MODE_PRIVATE);
+        return mProfiles.activePrefs();
     }
 }

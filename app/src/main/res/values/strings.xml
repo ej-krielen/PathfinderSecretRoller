@@ -2,7 +2,7 @@
 <resources>
 
     <!-- ===== App ===== -->
-    <string name="app_name">Pathfinder Secret Roller</string>
+    <string name="app_name">Secret Roller</string>
     <string name="title_activity_main">Secret Roller</string>
     <string name="title_tablet">Secret Roller: %1$s</string>
 
@@ -19,10 +19,11 @@
     <!-- ===== Navigation drawer ===== -->
     <string name="nav_drawer_open">Open navigation drawer</string>
     <string name="nav_drawer_close">Close navigation drawer</string>
-    <string name="nav_current_role">Role: %1$s</string>
+    <string name="nav_current_profile">%1$s · %2$s</string>
+    <string name="nav_profile_none">No profile open</string>
+    <string name="nav_profiles_button">Home</string>
     <string name="nav_role_gm">GM</string>
     <string name="nav_role_player">Player</string>
-    <string name="nav_role_none">No role chosen yet</string>
     <string name="nav_home_gm">Roll skills</string>
     <string name="nav_category_session">Session</string>
     <string name="nav_category_characters">Characters</string>
@@ -39,12 +40,36 @@
     <string name="action_privacy_settings">Privacy Settings</string>
     <string name="action_tip">Tip the dev</string>
 
-    <!-- ===== Role ===== -->
-    <string name="role_choice_gm">I am the GM</string>
-    <string name="role_choice_player">I am a Player</string>
-    <string name="menu_action_switch_role">Switch role</string>
-    <string name="dialog_switch_role_title">Switch role?</string>
-    <string name="dialog_switch_role_message">You\'ll be asked to choose GM or Player again.</string>
+    <!-- ===== Profiles (start screen) ===== -->
+    <string name="profiles_heading">Profiles</string>
+    <string name="profiles_count">%1$d of %2$d profiles</string>
+    <string name="profiles_empty">No profiles yet. Make one for each group you run or character you play.</string>
+    <string name="button_new_profile">New profile</string>
+    <string name="button_create">Create</string>
+    <string name="button_rename">Rename</string>
+    <string name="profile_options">Profile options</string>
+    <string name="profile_session_active">Session %1$s</string>
+    <string name="dialog_new_profile_title">New profile</string>
+    <string name="dialog_rename_profile_title">Rename profile</string>
+    <string name="hint_profile_name">Profile name</string>
+    <string name="profile_role_label">This profile is for</string>
+    <string name="role_choice_gm">GM</string>
+    <string name="role_choice_player">Player</string>
+    <string name="error_profile_name_empty">Enter a name</string>
+    <string name="error_profile_role_missing">Choose GM or Player</string>
+    <string name="dialog_delete_profile_title">Delete profile?</string>
+    <string name="dialog_delete_profile_message">Delete \u201c%1$s\u201d and everything in it? There is no recovery.</string>
+    <string name="dialog_delete_profile_session_message">Delete \u201c%1$s\u201d and everything in it? Its session %2$s is also closed for your players. There is no recovery.</string>
+    <string name="dialog_profile_limit_title">Your pouch is full</string>
+    <string name="dialog_profile_limit_message">You have reached the limit of %1$d profiles. Delete a profile you no longer use to make room.</string>
+    <string name="dialog_profile_limit_buy_message">You have reached the limit of %1$d profiles. A %2$s holds %3$d more, for %4$s. You can also delete a profile you no longer use.</string>
+    <string name="button_get_pouch">Get the pouch</string>
+    <string-array name="pouch_names">
+        <item>Spacious Pouch (Type I)</item>
+        <item>Spacious Pouch (Type II)</item>
+        <item>Spacious Pouch (Type III)</item>
+        <item>Spacious Pouch (Type IV)</item>
+    </string-array>
 
     <!-- ===== Session (GM): start, reconnect, stop ===== -->
     <string name="menu_action_start_session">Start session</string>
@@ -85,6 +110,9 @@
     <string name="status_send_success">Sent! The GM can see your character now.</string>
     <string name="status_send_failure">Couldn\'t send, please check the session code and try again.</string>
     <string name="error_not_signed_in">Still connecting, please try again in a moment.</string>
+    <string name="dialog_same_session_title">Same session</string>
+    <string name="dialog_same_session_message">Your profile \u201c%1$s\u201d already sent a character to this session. Profiles on one device share an ID, so sending this character replaces that one for your GM.</string>
+    <string name="button_send_anyway">Send anyway</string>
     <string name="dialog_delete_message_skill_character">Are you sure you want to remove \u201c%1$s\u201d from your character? There is no recovery.</string>
 
     <!-- ===== Players and skills (GM) ===== -->
@@ -126,6 +154,44 @@
     <string name="result_label_proficiency">Proficiency:\u0020</string>
     <string name="result_label_modifier">Mod: </string>
     <string name="result_label_check_result">Check result:\u0020</string>
+
+    <!-- ===== Saves and spell attack ===== -->
+    <string name="section_saves_title">Saves and spell attack</string>
+    <string name="section_expanded">Expanded</string>
+    <string name="section_collapsed">Collapsed</string>
+    <string name="ac_text_label">Input the target\'s AC to check for degrees of success</string>
+    <string name="ac_hint">AC</string>
+    <string name="map_none">No MAP</string>
+    <string name="map_second">−5</string>
+    <string name="map_third">−10</string>
+    <string name="undetected_target">Undetected target (DC 11 flat check)</string>
+    <string name="flat_check_value">Flat check: %1$d</string>
+    <string name="result_flat_check_failed">Flat check failed</string>
+    <string name="result_mod_with_map">%1$s (MAP %2$d)</string>
+    <string name="results_none">No one has a modifier for this yet. Players in a session need to update the app and send their character again.</string>
+
+    <!-- ===== Identify creature ===== -->
+    <string name="identify_title">Identify creature</string>
+    <string name="identify_rarity">Rarity</string>
+    <string name="identify_type">Creature type (pick one or more)</string>
+    <string name="identify_skills">Skills and Lores</string>
+    <string name="identify_dc">DC %1$d</string>
+    <string name="identify_skills_explanation">Skills that fit the creature are ticked; you can tick others. Each player rolls once, using the ticked skill that gives them the best chance.</string>
+    <string name="identify_lore_explanation">A Lore makes the check easier: -2, or -5 if the Lore is about exactly this kind of creature.</string>
+    <string name="identify_other_explanation">This skill does not usually fit this creature. How much harder should the check be?</string>
+    <string name="identify_target_dc">Target DC</string>
+    <string name="identify_done">Done</string>
+    <string name="identify_summary">Level %1$d, %2$s creature. DC before skill adjustments:</string>
+    <string name="identify_label_skill">Skill:\u0020</string>
+    <string name="identify_label_dc">DC:\u0020</string>
+    <string name="identify_follow_up">Ask a follow-up question (DC %1$d)</string>
+    <string name="identify_guidance_crit_success">Give accurate information, plus an extra detail or clue.</string>
+    <string name="identify_guidance_success">Give accurate information.</string>
+    <string name="identify_guidance_fail">They recall nothing. No follow-up questions.</string>
+    <string name="identify_guidance_crit_fail">Give false information as if it were true. No follow-up questions.</string>
+    <string name="identify_no_more">No more follow-up questions.</string>
+    <string name="identify_pick_skill">Pick a creature type or tick at least one skill.</string>
+    <string name="identify_none">No player has any of the ticked skills.</string>
 
     <!-- ===== DC picker ===== -->
     <string name="dc_picker_dialog_title">Pick Difficulty Class</string>
@@ -182,17 +248,18 @@
     <string name="billing_not_ready">Billing client not ready, please try again</string>
     <string name="billing_ads_already_removed">Ads are already removed</string>
     <string name="billing_tip_thanks">Thank you for your tip!</string>
+    <string name="billing_pouch_thanks">Your pouch now holds %1$d profiles</string>
 
     <!-- ===== Info dialogs: about, licenses, privacy, manual ===== -->
     <string name="dialog_about_info_title">About</string>
     <string name="dialog_about_info">To learn more about the app, and its developer, please visit the website.</string>
     <string name="dialog_about_ok">Go to website</string>
     <string name="font_licenses_button">Licenses</string>
-    <string name="font_licenses_title">Font licenses</string>
+    <string name="licenses_title">Licenses</string>
     <string name="licenses_other_libraries">Other libraries</string>
     <string name="dialog_privacy_info_title">Privacy Policy</string>
-    <string name="dialog_privacy_info">Without a session, everything stays on your device.\n\n<b>Sessions</b>\nWhen you start a session or send a character to one, the session and the characters sent to it (name, skills, proficiency and modifier) are stored with Google Firebase, linked to an anonymous ID. No account, e-mail address or real name is needed. A session expires 30 days after the GM last used it. Closing it for everyone deletes it right away.\n\n<b>Ads</b>\nThe free version shows ads from Google AdMob, which may use your device\'s advertising ID. Where the law requires it, you are asked for consent first. You can change your choice under Privacy Settings. Buying Remove Ads turns the ads off.\n\n<b>Purchases</b>\nTips and Remove Ads are handled by Google Play. Your payment details are never shared with the developer.\n\nThe full privacy policy is on the website.</string>
+    <string name="dialog_privacy_info">Without a session, everything stays on your device, including your profiles.\n\n<b>Sessions</b>\nWhen you start a session or send a character to one, the session and the characters sent to it (name, skills, proficiency and modifier) are stored with Google Firebase, linked to an anonymous ID. No account, e-mail address or real name is needed. A session expires 30 days after the GM last used it. Closing it for everyone deletes it right away.\n\n<b>Ads</b>\nThe free version shows ads from Google AdMob, which may use your device\'s advertising ID. Where the law requires it, you are asked for consent first. You can change your choice under Privacy Settings. Buying Remove Ads turns the ads off.\n\n<b>Purchases</b>\nTips, Remove Ads and Spacious Pouches are handled by Google Play. Your payment details are never shared with the developer.\n\nThe full privacy policy is on the website.</string>
     <string name="manual_title">How to use Secret Roller</string>
-    <string name="manual_text">Secret Roller rolls secret checks for you, so your players never see the result. Pick your role first; you can switch it any time from the menu.\n\n<b>GM without a session</b>\nEverything stays on your device and works offline. Add your players and their skills yourself, and keep their proficiencies and modifiers up to date.\n\n<b>GM with a session</b>\nChoose <i>Start session</i> in the menu. The app creates a code; share it with your players. Each player picks the Player role, enters the code, fills in their own character and taps <i>Send to GM</i>. Their character then appears on your screen. When a player sends again, their character is updated.\n\nWhile a session is running you can\'t edit skills or the players who joined. Someone without the app can still take part: tap <i>Add manual player</i> and fill in their character yourself. Manual players stay after the session ends. <i>Stop session</i> brings back the other players you had before; you can also close the session for your players, which deletes it online. A session needs an internet connection.\n\n<b>Player</b>\nFill in your character (name, skills, proficiency and modifier), enter the code your GM gave you and tap <i>Send to GM</i>. Your character is saved on your device, so you only need to enter a new code next time.</string>
+    <string name="manual_text">Secret Roller rolls secret checks for you, so your players never see the result.\n\n<b>Profiles</b>\nThe start screen lists your profiles. Each profile is a GM or a player, with its own players, skills, character and session. Run two groups, or play two characters? Make a profile for each. Tap <i>Home</i> in the menu, or go back from the main screen, to return to the start screen. You can make 5 profiles for free; a Spacious Pouch holds more.\n\n<b>GM without a session</b>\nEverything stays on your device and works offline. Add your players and their skills yourself, and keep their proficiencies and modifiers up to date.\n\n<b>GM with a session</b>\nChoose <i>Start session</i> in the menu. The app creates a code; share it with your players. Each player opens a player profile, enters the code, fills in their character and taps <i>Send to GM</i>. Their character then appears on your screen. When a player sends again, their character is updated.\n\nWhile a session is running you can\'t edit skills or the players who joined. Someone without the app can still take part: tap <i>Add manual player</i> and fill in their character yourself. Manual players stay after the session ends. <i>Stop session</i> brings back the other players you had before; you can also close the session for your players, which deletes it online. A session needs an internet connection. Opening another profile keeps your session online; it picks up again when you open this profile again.\n\n<b>Player</b>\nFill in your character (name, skills, proficiency and modifier), enter the code your GM gave you and tap <i>Send to GM</i>. Your character is saved in your profile, so you only need to enter a new code next time. Send only one character per session from the same device: a second one replaces the first.</string>
 
 </resources>

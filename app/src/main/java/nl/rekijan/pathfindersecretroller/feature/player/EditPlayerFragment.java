@@ -21,6 +21,8 @@ import nl.rekijan.pathfindersecretroller.app.AppExtension;
 import nl.rekijan.pathfindersecretroller.app.MainActivity;
 import nl.rekijan.pathfindersecretroller.R;
 import nl.rekijan.pathfindersecretroller.core.model.PlayerModel;
+import nl.rekijan.pathfindersecretroller.core.model.SavesAndSpellAttack;
+import nl.rekijan.pathfindersecretroller.feature.skill.SectionHeaderAdapter;
 import nl.rekijan.pathfindersecretroller.core.model.SkillModel;
 import nl.rekijan.pathfindersecretroller.feature.skill.DetailedSkillAdapter;
 import nl.rekijan.pathfindersecretroller.core.util.CommonUtils;
@@ -77,18 +79,24 @@ public class EditPlayerFragment extends Fragment {
         PlayerModel player = app.getLocalData().getPlayers().get(mPosition);
         mPlayerNameEditText.setText(player.getName());
 
-        mAdapter = new DetailedSkillAdapter(app, skillPosition -> mAdapter.removeSkill(skillPosition));
+        SavesAndSpellAttack.ensureEntries(player.getSkillModels());
+        DetailedSkillAdapter savesAdapter = new DetailedSkillAdapter(app, true, position -> {
+            // Saves and spell attack cannot be removed
+        });
+        savesAdapter.setSkills(player.getSkillModels());
+        mAdapter = new DetailedSkillAdapter(app, false, skillPosition -> mAdapter.removeSkill(skillPosition));
         mAdapter.setSkills(player.getSkillModels());
 
         mSkillRecyclerView = fragmentView.findViewById(R.id.detailed_skill_recyclerView);
         mSkillRecyclerView.setHasFixedSize(true);
         LinearLayoutManager llm = new LinearLayoutManager(getActivity());
         mSkillRecyclerView.setLayoutManager(llm);
-        mSkillRecyclerView.setAdapter(mAdapter);
+        mSkillRecyclerView.setAdapter(SectionHeaderAdapter.combine(app.getLocalData().isSavesSectionExpanded(),
+                app.getLocalData()::setSavesSectionExpanded, savesAdapter, mAdapter));
 
         fragmentView.findViewById(R.id.add_skill_button).setOnClickListener(v -> {
             mAdapter.addSkill(new SkillModel(""));
-            mSkillRecyclerView.smoothScrollToPosition(mAdapter.getItemCount() - 1);
+            mSkillRecyclerView.smoothScrollToPosition(mSkillRecyclerView.getAdapter().getItemCount() - 1);
         });
 
         // Save and Delete as visible buttons at the bottom instead of toolbar icons

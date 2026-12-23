@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/nav_drawer_content"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical">
@@ -9,18 +10,18 @@
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:fontFamily="@font/cinzel"
         android:paddingStart="16dp"
         android:paddingTop="20dp"
         android:paddingEnd="16dp"
         android:paddingBottom="4dp"
         android:text="@string/app_name"
-        android:fontFamily="@font/cinzel"
-        app:fontFamily="@font/cinzel"
         android:textColor="?attr/srColorWordmark"
-        android:textSize="19sp" />
+        android:textSize="19sp"
+        app:fontFamily="@font/cinzel" />
 
-    <!-- Role, compact under the app name: always visible, but quieter than "Roll skills".
-         The text ("Role: GM") is set by MainActivity.refreshDrawer(). -->
+    <!-- Active profile, compact under the app name: name and role ("Thursday group · GM"),
+         with Home to go back to the profile list. Set by MainActivity.refreshDrawer(). -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -30,14 +31,17 @@
         android:paddingEnd="8dp">
 
         <TextView
-            android:id="@+id/nav_role_textView"
-            android:layout_width="wrap_content"
+            android:id="@+id/nav_profile_textView"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
             android:textColor="?attr/colorOnSurfaceVariant"
             android:textSize="14sp" />
 
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/nav_switch_role_button"
+            android:id="@+id/nav_profiles_button"
             style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -48,13 +52,12 @@
             android:minHeight="48dp"
             android:paddingStart="8dp"
             android:paddingEnd="8dp"
-            android:text="@string/menu_action_switch_role"
+            android:text="@string/nav_profiles_button"
             android:textColor="?attr/colorSecondary"
             android:textSize="14sp"
             android:textStyle="bold"
             app:rippleColor="?attr/colorSecondaryContainer" />
     </LinearLayout>
-
 
     <!-- The GM's main destination: first item, bigger, with the d20 -->
     <TextView
@@ -175,7 +178,7 @@
     </LinearLayout>
 
     <!-- Category: Support (always) -->
-    <!-- Its divider line is removed in code when it is the first group (Player role) -->
+    <!-- Its divider line is removed in code when it is the first group (player profile, start screen) -->
     <TextView
         android:id="@+id/nav_category_support"
         style="@style/Widget.SecretRoller.NavCategory"

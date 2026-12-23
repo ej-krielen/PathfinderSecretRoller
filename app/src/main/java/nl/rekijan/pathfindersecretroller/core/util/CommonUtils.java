@@ -29,6 +29,7 @@ import java.util.concurrent.TimeoutException;
 import nl.rekijan.pathfindersecretroller.app.AppExtension;
 import nl.rekijan.pathfindersecretroller.R;
 import nl.rekijan.pathfindersecretroller.core.model.PlayerModel;
+import nl.rekijan.pathfindersecretroller.core.model.SavesAndSpellAttack;
 import nl.rekijan.pathfindersecretroller.core.model.SkillModel;
 
 /**
@@ -72,22 +73,25 @@ public class CommonUtils {
             Intent siteIntent = new Intent(Intent.ACTION_VIEW, Uri.parse("http://www.rekijan.nl/"));
             activity.startActivity(siteIntent);
         });
-        builder.setNeutralButton(R.string.font_licenses_button, (dialog, which) -> fontLicensesInfo(activity));
+        builder.setNeutralButton(R.string.font_licenses_button, (dialog, which) -> licensesInfo(activity));
         builder.setNegativeButton(activity.getString(R.string.dialog_cancel), null);
 
         builder.show();
     }
 
     /**
-     * Shows the licenses of the bundled fonts (Manrope, Cinzel). The SIL Open Font License
-     * requires the license text to ship with the fonts, so this must stay reachable in the app.
+     * Shows the ORC Notice for the game rules the app uses, followed by the licenses of the bundled
+     * fonts (Manrope, Cinzel). Both must stay reachable in the app: the ORC License requires the
+     * notice in the product, and the SIL Open Font License requires the license text to ship with
+     * the fonts.
      *
      * @param activity The activity to show the dialog in.
      */
-    public void fontLicensesInfo(Activity activity) {
+    public void licensesInfo(Activity activity) {
+        String text = readRawText(activity, R.raw.orc_notice) + "\n\n" + readRawText(activity, R.raw.font_licenses);
         new MaterialAlertDialogBuilder(activity)
-                .setTitle(R.string.font_licenses_title)
-                .setMessage(readRawText(activity, R.raw.font_licenses))
+                .setTitle(R.string.licenses_title)
+                .setMessage(text)
                 .setPositiveButton(android.R.string.ok, null)
                 .setNeutralButton(R.string.licenses_other_libraries, (d, w) ->
                         activity.startActivity(new Intent(activity, OssLicensesMenuActivity.class)))
@@ -155,7 +159,7 @@ public class CommonUtils {
      * @return True if the name is unique and not empty, false otherwise.
      */
     public boolean isSkillNameUnique(String newName, ArrayList<SkillModel> skills) {
-        if (TextUtils.isEmpty(newName)) {
+        if (TextUtils.isEmpty(newName) || SavesAndSpellAttack.isReserved(newName)) {
             return false;
         }
 
@@ -229,6 +233,8 @@ public class CommonUtils {
                 }
             }
         }
+        // Saves and spell attack have their own section
+        merged.keySet().removeIf(SavesAndSpellAttack::isReserved);
         if (app.getCurrentSessionCode() != null) {
             // Skill management is locked during a session, so hide skills no connected player has.
             ArrayList<SkillModel> inUse = new ArrayList<>();

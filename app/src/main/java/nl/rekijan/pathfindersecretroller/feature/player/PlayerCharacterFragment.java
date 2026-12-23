@@ -1,8 +1,5 @@
 package nl.rekijan.pathfindersecretroller.feature.player;
 
-import static nl.rekijan.pathfindersecretroller.app.AppConstants.SHARED_PREF_TAG;
-
-import android.content.Context;
 import android.os.Bundle;
 import android.text.InputFilter;
 import android.text.TextUtils;
@@ -18,6 +15,7 @@ import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.firebase.Timestamp;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
@@ -29,24 +27,21 @@ import nl.rekijan.pathfindersecretroller.app.AppExtension;
 import nl.rekijan.pathfindersecretroller.R;
 import nl.rekijan.pathfindersecretroller.feature.session.SessionRepository;
 import nl.rekijan.pathfindersecretroller.core.model.PlayerModel;
+import nl.rekijan.pathfindersecretroller.core.model.ProfileModel;
+import nl.rekijan.pathfindersecretroller.core.model.SavesAndSpellAttack;
+import nl.rekijan.pathfindersecretroller.feature.skill.SectionHeaderAdapter;
 import nl.rekijan.pathfindersecretroller.core.model.SkillModel;
 import nl.rekijan.pathfindersecretroller.feature.skill.DetailedSkillAdapter;
 
 /**
- * Screen for a Player: fills in their character (name + skills), then
+ * Screen for a player profile: fills in their character (name + skills), then
  * uploads it to Firestore under sessions/{code}/players/{uid} so the GM
- * can load it.
+ * can load it. The character and the last used code belong to the active profile.
  *
  * @author Erik-Jan Krielen rekijan.apps@gmail.com
  * @since 16-9-2026
  */
 public class PlayerCharacterFragment extends Fragment {
-    ////////////////////////////////////////////////////////////////////////////////////////////////
-    /// Constants
-    ////////////////////////////////////////////////////////////////////////////////////////////////
-    /** Preference key for the session code this player last sent a character to. */
-    private static final String PREF_PLAYER_LAST_CODE = "player_last_session_code";
-
     ////////////////////////////////////////////////////////////////////////////////////////////////
     /// Members
     ////////////////////////////////////////////////////////////////////////////////////////////////
@@ -89,8 +84,7 @@ public class PlayerCharacterFragment extends Fragment {
         mSessionCodeEditText.setFilters(filters);
 
         // Fill in the code this player used last time
-        String lastCode = app.getSharedPreferences(SHARED_PREF_TAG, Context.MODE_PRIVATE)
-                .getString(PREF_PLAYER_LAST_CODE, null);
+        String lastCode = app.getLocalData().getPlayerLastSessionCode();
         if (!TextUtils.isEmpty(lastCode)) {
             mSessionCodeEditText.setText(lastCode);
         }
@@ -98,17 +92,23 @@ public class PlayerCharacterFragment extends Fragment {
         mMyPlayer = loadOrCreateMyPlayer(app);
         mPlayerNameEditText.setText(mMyPlayer.getName());
 
-        mAdapter = new DetailedSkillAdapter(app, position -> mAdapter.removeSkill(position));
+        SavesAndSpellAttack.ensureEntries(mMyPlayer.getSkillModels());
+        DetailedSkillAdapter savesAdapter = new DetailedSkillAdapter(app, true, position -> {
+            // Saves and spell attack cannot be removed
+        });
+        savesAdapter.setSkills(mMyPlayer.getSkillModels());
+        mAdapter = new DetailedSkillAdapter(app, false, position -> mAdapter.removeSkill(position));
         mAdapter.setSkills(mMyPlayer.getSkillModels());
 
         mSkillRecyclerView = view.findViewById(R.id.detailed_skill_recyclerView);
         mSkillRecyclerView.setHasFixedSize(true);
         mSkillRecyclerView.setLayoutManager(new LinearLayoutManager(getActivity()));
-        mSkillRecyclerView.setAdapter(mAdapter);
+        mSkillRecyclerView.setAdapter(SectionHeaderAdapter.combine(app.getLocalData().isSavesSectionExpanded(),
+                app.getLocalData()::setSavesSectionExpanded, savesAdapter, mAdapter));
 
         view.findViewById(R.id.add_skill_button).setOnClickListener(v -> {
             mAdapter.addSkill(new SkillModel(""));
-            mSkillRecyclerView.smoothScrollToPosition(mAdapter.getItemCount() - 1);
+            mSkillRecyclerView.smoothScrollToPosition(mSkillRecyclerView.getAdapter().getItemCount() - 1);
         });
 
         view.findViewById(R.id.button_send_to_gm).setOnClickListener(v -> sendToGm(app));
@@ -169,19 +169,32 @@ public class PlayerCharacterFragment extends Fragment {
 
         saveLocalDraft();
 
-        Toast.makeText(app, R.string.status_sending_to_gm, Toast.LENGTH_SHORT).show();
+        // All profiles on this device share one Firebase uid, so a second character sent to the
+        // same session would replace the first one there
+        ProfileModel active = app.getProfileStore().getActiveProfile();
+        ProfileModel other = app.getProfileStore().findOtherPlayerProfileInSession(
+                sessionCode, active != null ? active.getId() : null);
+        if (other != null) {
+            new MaterialAlertDialogBuilder(requireActivity())
+                    .setTitle(R.string.dialog_same_session_title)
+                    .setMessage(getString(R.string.dialog_same_session_message, other.getName()))
+                    .setPositiveButton(R.string.button_send_anyway, (d, w) -> checkAndUpload(app, sessionCode, currentUser.getUid()))
+                    .setNegativeButton(R.string.dialog_cancel, null)
+                    .show();
+            return;
+        }
+        checkAndUpload(app, sessionCode, currentUser.getUid());
+    }
 
-        final String code = sessionCode;
-        final String uid = currentUser.getUid();
+    /** Checks that the session exists, then uploads the character to it. */
+    private void checkAndUpload(AppExtension app, String code, String uid) {
+        Toast.makeText(app, R.string.status_sending_to_gm, Toast.LENGTH_SHORT).show();
 
         mSessionRepository.fetchSessionExpiry(code, new SessionRepository.SessionExpiryCallback() {
             @Override
             public void onResult(@Nullable Timestamp expiresAt) {
                 if (expiresAt == null) {
-                    android.content.SharedPreferences prefs = app.getSharedPreferences(SHARED_PREF_TAG, Context.MODE_PRIVATE);
-                    if (code.equals(prefs.getString(PREF_PLAYER_LAST_CODE, null))) {
-                        prefs.edit().remove(PREF_PLAYER_LAST_CODE).apply();
-                    }
+                    app.getLocalData().forgetPlayerLastSessionCode(code);
                     Toast.makeText(app, R.string.error_session_not_found, Toast.LENGTH_LONG).show();
                     return;
                 }
@@ -199,8 +212,7 @@ public class PlayerCharacterFragment extends Fragment {
         mSessionRepository.savePlayer(code, uid, mMyPlayer, expiresAt, new SessionRepository.CompletionCallback() {
             @Override
             public void onSuccess() {
-                app.getSharedPreferences(SHARED_PREF_TAG, Context.MODE_PRIVATE)
-                        .edit().putString(PREF_PLAYER_LAST_CODE, code).apply();
+                app.getLocalData().setPlayerLastSessionCode(code);
                 Toast.makeText(app, R.string.status_send_success, Toast.LENGTH_LONG).show();
             }
 

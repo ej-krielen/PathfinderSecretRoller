@@ -3,18 +3,22 @@ package nl.rekijan.pathfindersecretroller.app;
 import android.app.Application;
 import android.util.Log;
 
+import androidx.annotation.NonNull;
+
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 
 import nl.rekijan.pathfindersecretroller.AppCheckInstaller;
 import nl.rekijan.pathfindersecretroller.core.data.LocalDataRepository;
+import nl.rekijan.pathfindersecretroller.core.data.ProfileStore;
 import nl.rekijan.pathfindersecretroller.core.prefs.AppPreferences;
 import nl.rekijan.pathfindersecretroller.feature.session.SessionManager;
 import nl.rekijan.pathfindersecretroller.feature.session.SessionRepository;
 
 /**
- * App-wide entry point. Creates the shared objects on startup: the local data lives in
- * {@link LocalDataRepository}, the session logic in {@link SessionManager}.
+ * App-wide entry point. Creates the shared objects on startup: the profiles live in
+ * {@link ProfileStore}, the active profile's local data in {@link LocalDataRepository}, the
+ * session logic in {@link SessionManager}.
  *
  * @author Erik-Jan Krielen rekijan.apps@gmail.com
  * @since 3-3-2019
@@ -23,6 +27,7 @@ public class AppExtension extends Application {
     ////////////////////////////////////////////////////////////////////////////////////////////////
     /// Members
     ////////////////////////////////////////////////////////////////////////////////////////////////
+    private ProfileStore mProfileStore;
     private LocalDataRepository mLocalData;
     private FirebaseAuth mAuth;
     private AppPreferences mPreferences;
@@ -35,11 +40,73 @@ public class AppExtension extends Application {
     public void onCreate() {
         super.onCreate();
         AppCheckInstaller.install(this);
-        mPreferences = new AppPreferences(this);
-        mLocalData = new LocalDataRepository(this);
+        // First: moves data from older versions into profiles and knows which profile is active
+        mProfileStore = new ProfileStore(this);
+        mPreferences = new AppPreferences(this, mProfileStore);
+        mLocalData = new LocalDataRepository(this, mProfileStore);
         initializeFirebaseAuth();
         mSessionManager = new SessionManager(this, new SessionRepository());
         mSessionManager.resumeOnStartup();
+    }
+
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /// Profiles
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    /**
+     * Makes another profile the active one. The order matters: the old profile's session listener
+     * is removed before the new profile's data is loaded, so no late update lands in the wrong
+     * profile. The old profile's session stays online and picks up again when switching back.
+     *
+     * @param profileId The id of the profile to switch to.
+     */
+    public void switchProfile(@NonNull String profileId) {
+        if (profileId.equals(mProfileStore.getActiveProfileId())) {
+            return;
+        }
+        mLocalData.save();
+        mSessionManager.detachForProfileSwitch();
+        mProfileStore.setActiveProfileId(profileId);
+        mLocalData.reload();
+        mSessionManager.resumeOnStartup();
+        mSessionManager.notifyProfileSwitched();
+    }
+
+    /**
+     * Deletes a profile with all its data on this device. A GM profile's running session is also
+     * closed online (best effort), so its players' characters don't linger there.
+     *
+     * @param profileId The id of the profile to delete.
+     */
+    public void deleteProfile(@NonNull String profileId) {
+        String sessionCode = mProfileStore.getSessionCode(profileId);
+        boolean wasActive = profileId.equals(mProfileStore.getActiveProfileId());
+
+        if (wasActive) {
+            mSessionManager.detachForProfileSwitch();
+        }
+        mProfileStore.deleteProfile(profileId);
+        if (wasActive) {
+            mLocalData.reload();
+            mSessionManager.notifyProfileSwitched();
+        }
+
+        if (sessionCode != null) {
+            new SessionRepository().deleteSession(sessionCode, new SessionRepository.CompletionCallback() {
+                @Override
+                public void onSuccess() {
+                    // Nothing to do
+                }
+
+                @Override
+                public void onFailure(Exception e) {
+                    // Already logged; the session expires on its own after 30 days
+                }
+            });
+        }
+    }
+
+    public ProfileStore getProfileStore() {
+        return mProfileStore;
     }
 
     ////////////////////////////////////////////////////////////////////////////////////////////////
@@ -89,12 +156,9 @@ public class AppExtension extends Application {
         return mAuth;
     }
 
+    /** @return The role of the active profile (ROLE_GM or ROLE_PLAYER), or null if none is active. */
     public String getUserRole() {
         return mPreferences.getUserRole();
-    }
-
-    public void setUserRole(String role) {
-        mPreferences.setUserRole(role);
     }
 
     public String getCurrentSessionCode() {
@@ -119,5 +183,13 @@ public class AppExtension extends Application {
 
     public void setAdsRemoved(boolean adsRemoved) {
         mPreferences.setAdsRemoved(adsRemoved);
+    }
+
+    public boolean isManualSeen() {
+        return mPreferences.isManualSeen();
+    }
+
+    public void setManualSeen() {
+        mPreferences.setManualSeen();
     }
 }

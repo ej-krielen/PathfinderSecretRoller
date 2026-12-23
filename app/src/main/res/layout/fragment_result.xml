@@ -9,6 +9,7 @@
     app:layout_behavior="@string/appbar_scrolling_view_behavior">
 
     <TextView
+        android:id="@+id/dc_label_textView"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginStart="@dimen/activity_horizontal_margin"
@@ -34,6 +35,7 @@
 
         <!-- Outlined field with a "DC" label in the border, like the design -->
         <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/dc_inputLayout"
             style="@style/Widget.SecretRoller.TextInputLayout.Outlined"
             android:layout_width="100dp"
             android:layout_height="wrap_content"
@@ -53,6 +55,66 @@
                 android:textStyle="bold" />
         </com.google.android.material.textfield.TextInputLayout>
     </LinearLayout>
+
+    <!-- Spell attack only: multiple attack penalty and undetected target -->
+    <LinearLayout
+        android:id="@+id/spell_attack_options"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginEnd="16dp"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <com.google.android.material.button.MaterialButtonToggleGroup
+            android:id="@+id/map_toggle_group"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:selectionRequired="true"
+            app:singleSelection="true">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/map_none_button"
+                style="@style/Widget.SecretRoller.Button.Segment"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:text="@string/map_none" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/map_second_button"
+                style="@style/Widget.SecretRoller.Button.Segment"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:text="@string/map_second" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/map_third_button"
+                style="@style/Widget.SecretRoller.Button.Segment"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:text="@string/map_third" />
+        </com.google.android.material.button.MaterialButtonToggleGroup>
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/undetected_switch"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:text="@string/undetected_target" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/results_none_textView"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:padding="16dp"
+        android:text="@string/results_none"
+        android:textColor="?attr/colorOnSurfaceVariant"
+        android:visibility="gone" />
 
     <!-- Fills the space between the DC row and the bottom bar, and scrolls -->
     <androidx.recyclerview.widget.RecyclerView
